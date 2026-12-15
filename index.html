@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nikoptic Vision Center</title>
+<link rel="icon" href="img/symbol.png">
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+</head>
+<body>
+<div id="app">
+  <nav id="rail">
+    <div class="brand"><img src="img/symbol.png" alt="Nikoptic"></div>
+    <button data-view="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
+    <button data-view="measure"><svg viewBox="0 0 24 24"><circle cx="7" cy="12" r="4"/><circle cx="17" cy="12" r="4"/><path d="M7 12h10M7 4v3M17 4v3"/></svg><span>Measure</span></button>
+    <button data-view="studio"><svg viewBox="0 0 24 24"><path d="M8 3c-3 3-3 15 0 18M12 3c-2 3-2 15 0 18M16 3c3 3 3 15 0 18"/></svg><span>Lens Studio</span></button>
+    <button data-view="records"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 8M22 21c0-3-2-5-4-5.5"/></svg><span>Customers</span></button>
+    <div class="grow"></div>
+    <button id="btnSettings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span>Camera</span></button>
+  </nav>
+
+  <header id="top">
+    <h1 id="viewTitle">Welcome</h1>
+    <div class="grow"></div>
+    <span id="camStatus" class="pill">Camera off</span>
+    <button id="custChip" class="chip">+ Start customer session</button>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section id="v-home" class="view on">
+      <div class="hero">
+        <div>
+          <img class="hw" src="img/wordmark-white.png" alt="Nikoptic">
+          <h2>Measure, present and fit in one place.</h2>
+          <p>Start a customer session, take centration measurements and show how Nikoptic lenses look and perform on the customer's own face.</p>
+          <div class="row"><button class="btn big" id="homeStart">Start customer session</button><button class="btn big ghost" data-go="studio">Open Lens Studio</button></div>
+        </div>
+      </div>
+      <div class="tiles">
+        <button class="tile" data-go="measure"><b>Measure</b><span>PD, mono PD, fitting heights, frame A / B / DBL, near PD and blank size, with a printable report.</span></button>
+        <button class="tile" data-go="studio"><b>Lens Studio</b><span>Coatings and tints on the customer's face, 3D lens thickness, and driving vision simulations.</span></button>
+        <button class="tile" data-go="records"><b>Customers</b><span>Every measurement and photo saved on this device, ready to print or export.</span></button>
+      </div>
+    </section>
+
+    <!-- MEASURE -->
+    <section id="v-measure" class="view">
+      <div class="split">
+        <div class="stage" id="mStage">
+          <video id="mVideo" playsinline muted></video>
+          <canvas id="mCanvas"></canvas>
+          <svg id="mGuide" viewBox="0 0 100 100" preserveAspectRatio="none"><ellipse cx="50" cy="46" rx="19" ry="30"/><line x1="50" y1="5" x2="50" y2="95"/><line x1="20" y1="40" x2="80" y2="40"/></svg>
+          <div id="mHint" class="hint">Starting camera…</div>
+          <div id="mCount" class="count"></div>
+          <div class="stagebar" id="mZoomBar" hidden>
+            <button class="ib" id="mZoomOut" title="Zoom out">−</button><button class="ib" id="mZoomFit" title="Fit">Fit</button><button class="ib" id="mZoomIn" title="Zoom in">+</button>
+          </div>
+        </div>
+        <aside class="panel">
+          <div class="steps"><span id="ms1" class="on">1 Capture</span><span id="ms2">2 Adjust</span><span id="ms3">3 Report</span></div>
+          <div id="mCapturePane">
+            <p class="muted">Customer wears the chosen frame and looks straight into the camera. Keep the head level.</p>
+            <div id="mLive" class="live"></div>
+            <button class="btn big full" id="mCapture">Capture (3 s)</button>
+            <label class="btn ghost full file">Upload photo<input type="file" id="mFile" accept="image/*"></label>
+          </div>
+          <div id="mAdjustPane" hidden>
+            <p class="muted">Drag the crosshairs onto the pupil centres and the red lines onto the inner edges of the frame. Drag empty space to pan.</p>
+            <div class="results" id="mResults"></div>
+            <h4>Scale reference</h4>
+            <div class="seg" id="mCal"><button data-v="iris" class="on">Iris (auto)</button><button data-v="frame">Frame lens width</button></div>
+            <label class="fld" id="mAfld" hidden>Lens width printed on temple (mm)<input type="number" id="mA" min="30" max="70" step="0.5" placeholder="e.g. 52"></label>
+            <h4>As-worn values</h4>
+            <div class="grid3">
+              <label class="fld">Vertex mm<input type="number" id="mVD" value="12" step="0.5"></label>
+              <label class="fld">Panto °<input type="number" id="mPT" value="8" step="0.5"></label>
+              <label class="fld">Wrap °<input type="number" id="mWR" value="5" step="0.5"></label>
+            </div>
+            <div class="row"><button class="btn ghost" id="mRetake">Retake</button><button class="btn ghost" id="mAuto">Reset points</button><button class="btn" id="mDone">Report →</button></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- LENS STUDIO -->
+    <section id="v-studio" class="view">
+      <div class="tabs" id="sTabs"><button data-t="face" class="on">On the face</button><button data-t="thick">Thickness 3D</button><button data-t="sim">Vision simulator</button></div>
+      <div class="split">
+        <div class="stage" id="sStage">
+          <canvas id="sFace"></canvas>
+          <canvas id="s3d" hidden></canvas>
+          <svg id="s2d" hidden></svg>
+          <canvas id="sSim" hidden></canvas>
+          <div id="sLabels" class="labels"></div>
+          <div id="sEmpty" class="empty" hidden><p>Take or upload a photo of the customer to show lenses on their face.</p><div class="row"><button class="btn" id="sSnap">Take photo</button><label class="btn ghost file">Upload photo<input type="file" id="sFile" accept="image/*"></label></div></div>
+        </div>
+        <aside class="panel" id="sPanel"></aside>
+      </div>
+    </section>
+
+    <!-- RECORDS -->
+    <section id="v-records" class="view">
+      <div class="split rec">
+        <aside class="panel">
+          <div class="row"><input type="search" id="rSearch" placeholder="Search name or phone"><button class="btn" id="rNew">New</button></div>
+          <div id="rList" class="list"></div>
+          <div class="row"><button class="btn ghost" id="rExport">Export backup</button><label class="btn ghost file">Import<input type="file" id="rImport" accept=".json"></label></div>
+        </aside>
+        <div id="rDetail" class="detail"><p class="muted">Select a customer.</p></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- dialogs -->
+<div id="dlg" class="overlay" hidden><div class="dialog" id="dlgBody"></div></div>
+<div id="report" class="overlay" hidden><div class="sheet" id="reportBody"></div></div>
+<div id="toast"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
