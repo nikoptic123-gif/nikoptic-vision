@@ -224,7 +224,7 @@ function drawFace(t) {
   const { w, h, d } = sizeCanvas(cvF), cr = face.crop;
   const sc = Math.min(w / cr.w, h / (cr.w * .62)), ox = w / 2 - cr.cx * sc, oy = h / 2 - cr.cy * sc;
   face.view = { sc, ox, oy };
-  gF.setTransform(1, 0, 0, 1, 0, 0); gF.fillStyle = '#0c1622'; gF.fillRect(0, 0, w, h);
+  gF.setTransform(1, 0, 0, 1, 0, 0); gF.fillStyle = '#120e26'; gF.fillRect(0, 0, w, h);
   gF.setTransform(sc, 0, 0, sc, ox, oy);
   gF.drawImage(face.img, 0, 0);
   const sx = (F.split * w - ox) / sc;
@@ -238,8 +238,8 @@ function drawFace(t) {
   }
   if (F.edit) {
     for (const s of ['R', 'L']) {
-      const p = face.lens[s]; lensPath(gF, p); gF.strokeStyle = '#0fa3b1'; gF.lineWidth = 2 / sc; gF.stroke();
-      for (const [k, [x, y]] of Object.entries(handles(p))) { gF.beginPath(); gF.arc(x, y, (k === 'c' ? 9 : 7) * d / sc, 0, 7); gF.fillStyle = k === 'n' ? '#ffd166' : '#fff'; gF.fill(); gF.strokeStyle = '#0b2545'; gF.lineWidth = 1.5 / sc; gF.stroke(); }
+      const p = face.lens[s]; lensPath(gF, p); gF.strokeStyle = '#e31e8f'; gF.lineWidth = 2 / sc; gF.stroke();
+      for (const [k, [x, y]] of Object.entries(handles(p))) { gF.beginPath(); gF.arc(x, y, (k === 'c' ? 9 : 7) * d / sc, 0, 7); gF.fillStyle = k === 'n' ? '#ffd166' : '#fff'; gF.fill(); gF.strokeStyle = '#1d1640'; gF.lineWidth = 1.5 / sc; gF.stroke(); }
     }
   }
   gF.setTransform(1, 0, 0, 1, 0, 0);
@@ -247,7 +247,7 @@ function drawFace(t) {
     const x = F.split * w;
     gF.fillStyle = '#fff'; gF.fillRect(x - 1.5 * d, 0, 3 * d, h);
     gF.beginPath(); gF.arc(x, h / 2, 22 * d, 0, 7); gF.fill();
-    gF.fillStyle = '#0b2545'; gF.font = `700 ${18 * d}px Segoe UI,sans-serif`; gF.textAlign = 'center'; gF.textBaseline = 'middle'; gF.fillText('⟷', x, h / 2 + d);
+    gF.fillStyle = '#1d1640'; gF.font = `700 ${18 * d}px Manrope,sans-serif`; gF.textAlign = 'center'; gF.textBaseline = 'middle'; gF.fillText('⟷', x, h / 2 + d);
   }
   if (F.prod === 'photo') { const el = $('#fUvV'); if (el) { el.textContent = Math.round(F.uv) + '%'; const r = $('#fUv'); if (r && F.auto) r.value = F.uv; } }
 }
@@ -285,7 +285,7 @@ function thickPanel() {
     <h4>Weight (round blank)</h4><div class="bars">
       <div class="bar"><span>1.50</span><i class="base" style="width:${A.weight / maxW * 100}%"></i><em>${fmt(A.weight)} g</em></div>
       <div class="bar"><span>${INDEX[L3.idx].n.toFixed(2)}</span><i style="width:${B.weight / maxW * 100}%"></i><em>${fmt(B.weight)} g</em></div></div>
-    <p class="muted small" style="margin-top:12px"><b style="color:#0b8692;font-size:18px">${thin > 0 ? thin + '% thinner' : 'Same thickness'}</b>${light > 0 ? ` · ${light}% lighter` : ''} than standard 1.50. Values are estimates for a round lens; the cut lens in the frame is thinner at the edge.</p>`;
+    <p class="muted small" style="margin-top:12px"><b style="color:#952292;font-size:18px">${thin > 0 ? thin + '% thinner' : 'Same thickness'}</b>${light > 0 ? ` · ${light}% lighter` : ''} than standard 1.50. Values are estimates for a round lens; the cut lens in the frame is thinner at the edge.</p>`;
   $('#kS').oninput = e => { L3.sph = +e.target.value; L3.dirty = true; thickPanel(); };
   $('#kD').oninput = e => { L3.dia = +e.target.value; L3.dirty = true; thickPanel(); };
   panel.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.i) { L3.idx = +b.dataset.i; L3.dirty = true; thickPanel(); } if (b.dataset.m) { L3.mode = b.dataset.m; show('thick'); } };
@@ -306,17 +306,17 @@ function draw2d(A, B) {
     const ff = [...f.slice().reverse().map(([x, y]) => [2 * cx - x, y]), ...f], bb = [...b.slice().reverse().map(([x, y]) => [2 * cx - x, y]), ...b];
     return 'M' + ff.map(p => p.join(',')).join('L') + 'L' + bb.reverse().map(p => p.join(',')).join('L') + 'Z'; };
   const y1 = H * .3 + (zmax) * k * .5, y2 = H * .72 + zmax * k * .5;
-  svg.innerHTML = `<rect width="${W}" height="${H}" fill="#0c1622"/>
-    <path d="${path(A.pts, y1)}" fill="#9fb0c2" fill-opacity=".55" stroke="#dbe3ea" stroke-width="2"/>
-    <path d="${path(B.pts, y2)}" fill="#0fa3b1" fill-opacity=".55" stroke="#7fe3ea" stroke-width="2"/>
+  svg.innerHTML = `<rect width="${W}" height="${H}" fill="#120e26"/>
+    <path d="${path(A.pts, y1)}" fill="#b3aec6" fill-opacity=".55" stroke="#e3dfee" stroke-width="2"/>
+    <path d="${path(B.pts, y2)}" fill="#e31e8f" fill-opacity=".55" stroke="#f49ad0" stroke-width="2"/>
     <text x="${cx}" y="${y1 - (zmax - zmin) * k - 26}" fill="#fff" text-anchor="middle" font-size="17" font-weight="600">Standard 1.50 · ${fmt(Math.max(A.te, A.tc))} mm</text>
-    <text x="${cx}" y="${y2 - (zmax - zmin) * k - 26}" fill="#7fe3ea" text-anchor="middle" font-size="17" font-weight="600">Nikoptic ${INDEX[L3.idx].n.toFixed(2)} · ${fmt(Math.max(B.te, B.tc))} mm</text>`;
+    <text x="${cx}" y="${y2 - (zmax - zmin) * k - 26}" fill="#f49ad0" text-anchor="middle" font-size="17" font-weight="600">Nikoptic ${INDEX[L3.idx].n.toFixed(2)} · ${fmt(Math.max(B.te, B.tc))} mm</text>`;
 }
 function init3d() {
   if (L3.three) return;
   const cv = $('#s3d'), r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false });
   r.setPixelRatio(Math.min(2, devicePixelRatio)); r.toneMapping = THREE.ACESFilmicToneMapping;
-  const sc = new THREE.Scene(); sc.background = new THREE.Color('#0c1622');
+  const sc = new THREE.Scene(); sc.background = new THREE.Color('#120e26');
   const pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(new RoomEnvironment(), .04).texture;
   const cam = new THREE.PerspectiveCamera(35, 1, 1, 2000); cam.position.set(0, 0, 230);
   sc.add(new THREE.DirectionalLight(0xffffff, 1.2).translateX(80).translateY(100).translateZ(120));
@@ -336,7 +336,7 @@ function lensMesh(prof, I, tint) {
   const mat = new THREE.MeshPhysicalMaterial({ color: tint, metalness: 0, roughness: .04, transmission: .92, thickness: 3, ior: I.n, clearcoat: 1, envMapIntensity: 1.4, side: THREE.DoubleSide, transparent: true, opacity: .96 });
   g.add(new THREE.Mesh(geo, mat));
   const shape = new THREE.Shape(pts.map(p => new THREE.Vector2(p.x, p.y)));
-  const capMat = new THREE.MeshStandardMaterial({ color: tint === 0xffffff ? 0xc9d6e2 : 0x7fe3ea, roughness: .35, side: THREE.DoubleSide });
+  const capMat = new THREE.MeshStandardMaterial({ color: tint === 0xffffff ? 0xd8d2e8 : 0xf49ad0, roughness: .35, side: THREE.DoubleSide });
   for (const a of [Math.PI * .25, Math.PI * .25 + len]) {
     const cg = new THREE.ShapeGeometry(shape); cg.rotateY(-Math.PI / 2); cg.rotateY(a); cg.rotateX(Math.PI / 2);
     g.add(new THREE.Mesh(cg, capMat));
@@ -428,8 +428,8 @@ function grab(v, id) {
 function drawSim(t) {
   const sim = SIMS.find(x => x.id === S.id), v = S.v;
   const { w, h, d } = sizeCanvas(cvS), gap = 6 * d, pw = (w - gap) / 2;
-  gS.setTransform(1, 0, 0, 1, 0, 0); gS.globalAlpha = 1; gS.globalCompositeOperation = 'source-over'; gS.fillStyle = '#0c1622'; gS.fillRect(0, 0, w, h);
-  if (!v || v.readyState < 2) { gS.fillStyle = '#fff'; gS.font = `${16 * d}px Segoe UI,sans-serif`; gS.textAlign = 'center'; gS.fillText('Loading video…', w / 2, h / 2); return; }
+  gS.setTransform(1, 0, 0, 1, 0, 0); gS.globalAlpha = 1; gS.globalCompositeOperation = 'source-over'; gS.fillStyle = '#120e26'; gS.fillRect(0, 0, w, h);
+  if (!v || v.readyState < 2) { gS.fillStyle = '#fff'; gS.font = `${16 * d}px Manrope,sans-serif`; gS.textAlign = 'center'; gS.fillText('Loading video…', w / 2, h / 2); return; }
   if (v.paused) v.play().catch(() => { });
   if (v.currentTime !== S.lastT) { S.lastT = v.currentTime; grab(v, sim.id); }
   const F = FB.f;

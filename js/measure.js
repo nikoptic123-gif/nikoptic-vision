@@ -50,7 +50,7 @@ $('#mCapture').onclick = async () => {
   await usePhoto(img);
 };
 $('#mFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) await usePhoto(await fileToCanvas(f)); };
-function flash() { const s = $('#mStage'); s.animate([{ background: '#fff' }, { background: '#0c1622' }], 300); }
+function flash() { const s = $('#mStage'); s.animate([{ background: '#fff' }, { background: '#120e26' }], 300); }
 
 async function usePhoto(img) {
   leave(); hint('Finding pupils…');
@@ -95,7 +95,7 @@ function zoomToEyes() {
 function draw() {
   if (mode !== 'adjust' || !P) return;
   const V = view(), d = devicePixelRatio || 1;
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0c1622'; ctx.fillRect(0, 0, V.cw, V.ch);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#120e26'; ctx.fillRect(0, 0, V.cw, V.ch);
   ctx.setTransform(V.s, 0, 0, V.s, V.x, V.y);
   ctx.drawImage(P.img, 0, 0);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -122,7 +122,7 @@ function draw() {
   if (drag) loupe(V, drag.pt, d);
 }
 function cross(x, y, d) {
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.5 * d; ring(); ctx.strokeStyle = '#0fa3b1'; ctx.lineWidth = 2 * d; ring();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.5 * d; ring(); ctx.strokeStyle = '#e31e8f'; ctx.lineWidth = 2 * d; ring();
   function ring() { ctx.beginPath(); ctx.arc(x, y, 13 * d, 0, 7); ctx.moveTo(x - 22 * d, y); ctx.lineTo(x + 22 * d, y); ctx.moveTo(x, y - 22 * d); ctx.lineTo(x, y + 22 * d); ctx.stroke(); }
 }
 function loupe(V, pt, d) {
@@ -131,7 +131,7 @@ function loupe(V, pt, d) {
   const s = V.s * m;
   ctx.setTransform(s, 0, 0, s, cx - pt.x * s, cy - pt.y * s); ctx.drawImage(P.img, 0, 0);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.strokeStyle = '#0fa3b1'; ctx.lineWidth = 1.5 * d;
+  ctx.strokeStyle = '#e31e8f'; ctx.lineWidth = 1.5 * d;
   ctx.beginPath(); ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy); ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R); ctx.stroke();
   ctx.restore(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4 * d; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
 }
@@ -244,7 +244,7 @@ function annotated(withMarks = true) {
     const X = x => (x - x0) * s, Y = y => (y - y0) * s;
     g.strokeStyle = '#ff3b4a'; g.lineWidth = 2;
     for (const b of [P.R, P.L]) g.strokeRect(X(b.l), Y(b.t), (b.r - b.l) * s, (b.b - b.t) * s);
-    g.strokeStyle = '#0fa3b1'; g.lineWidth = 2.5;
+    g.strokeStyle = '#e31e8f'; g.lineWidth = 2.5;
     for (const p of [P.pR, P.pL]) { g.beginPath(); g.moveTo(X(p.x) - 14, Y(p.y)); g.lineTo(X(p.x) + 14, Y(p.y)); g.moveTo(X(p.x), Y(p.y) - 14); g.lineTo(X(p.x), Y(p.y) + 14); g.stroke(); }
   }
   return c.toDataURL('image/jpeg', .88);
@@ -255,12 +255,12 @@ export function frameDiagram(m) {
   const x0 = 40, y0 = 40, rx = A * .22;
   const pR = x0 + A + D / 2 - m.pdR * k, pL = x0 + A + D / 2 + m.pdL * k;
   const yR = y0 + B - m.hR * k, yL = y0 + B - m.hL * k, mid = x0 + A + D / 2;
-  const dim = (x1, x2, y, t) => `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#0b2545" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${(x1 + x2) / 2}" y="${y - 6}" text-anchor="middle">${t}</text>`;
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;font:13px Segoe UI,sans-serif;fill:#0b2545">
+  const dim = (x1, x2, y, t) => `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#1d1640" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${(x1 + x2) / 2}" y="${y - 6}" text-anchor="middle">${t}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;font:13px Manrope,sans-serif;fill:#1d1640">
     <defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
-    <rect x="${x0}" y="${y0}" width="${A}" height="${B}" rx="${rx}" fill="#e8f8f9" stroke="#0b2545" stroke-width="3"/>
-    <rect x="${x0 + A + D}" y="${y0}" width="${A}" height="${B}" rx="${rx}" fill="#e8f8f9" stroke="#0b2545" stroke-width="3"/>
-    <path d="M${x0 + A} ${y0 + B * .3}q${D / 2} -18 ${D} 0" fill="none" stroke="#0b2545" stroke-width="3"/>
+    <rect x="${x0}" y="${y0}" width="${A}" height="${B}" rx="${rx}" fill="#f6eefa" stroke="#1d1640" stroke-width="3"/>
+    <rect x="${x0 + A + D}" y="${y0}" width="${A}" height="${B}" rx="${rx}" fill="#f6eefa" stroke="#1d1640" stroke-width="3"/>
+    <path d="M${x0 + A} ${y0 + B * .3}q${D / 2} -18 ${D} 0" fill="none" stroke="#1d1640" stroke-width="3"/>
     <line x1="${mid}" y1="${y0 - 20}" x2="${mid}" y2="${y0 + B + 20}" stroke="#e0a100" stroke-dasharray="5 5"/>
     ${[[pR, yR], [pL, yL]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="#e63946"/><line x1="${x}" y1="${y}" x2="${x}" y2="${y0 + B}" stroke="#e63946" stroke-dasharray="4 4"/>`).join('')}
     <text x="${pR + 8}" y="${(yR + y0 + B) / 2}">${fmt(m.hR)}</text><text x="${pL + 8}" y="${(yL + y0 + B) / 2}">${fmt(m.hL)}</text>
