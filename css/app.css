@@ -162,3 +162,8 @@ table.rt{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
   .labels .tag{font-size:12px;padding:4px 8px}.labels .tag small{font-size:11px}
   .sheet{padding:16px}.rep-grid{grid-template-columns:1fr}
 }
+
+#rail a.lensdemo{color:#a9bcd3;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;border-radius:12px;font-size:12px;min-height:64px;text-decoration:none}
+#rail a.lensdemo:hover{color:#fff;background:rgba(255,255,255,.08)}
+#rail a.lensdemo svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:700px){#rail a.lensdemo{min-height:54px;padding:4px 2px;font-size:11px;flex:1}#rail a.lensdemo svg{width:24px;height:24px}}
