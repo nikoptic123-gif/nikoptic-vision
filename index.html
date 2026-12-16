@@ -6,7 +6,7 @@
 <title>Nikoptic Vision Center</title>
 <link rel="icon" href="img/symbol.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=5">
+<link rel="stylesheet" href="css/app.css?v=4">
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 </head>
 <body>
@@ -61,7 +61,7 @@
           </div>
         </div>
         <aside class="panel">
-          <div class="steps"><span id="ms1" class="on">1 Front</span><span id="ms2">2 Profile 90°</span><span id="ms3">3 Report</span></div>
+          <div class="steps"><span id="ms1" class="on">1 Front</span><span id="ms2">2 Side 30°</span><span id="ms3">3 Report</span></div>
           <div id="mCapturePane">
             <p class="muted" id="mCapTxt">Customer wears the chosen frame and looks straight into the camera. Keep the head level.</p>
             <div id="mLive" class="live"></div>
@@ -80,18 +80,17 @@
               <label class="fld">Panto °<input type="number" id="mPT" value="8" step="0.5"></label>
               <label class="fld">Wrap °<input type="number" id="mWR" value="5" step="0.5"></label>
             </div>
-            <div class="row"><button class="btn ghost" id="mRetake">Retake</button><button class="btn ghost" id="mAuto">Reset points</button><button class="btn" id="mSide">Profile photos (90°) →</button><button class="btn ghost" id="mDone">Skip to report</button></div>
+            <div class="row"><button class="btn ghost" id="mRetake">Retake</button><button class="btn ghost" id="mAuto">Reset points</button><button class="btn" id="mSide">Side photo (30°) →</button><button class="btn ghost" id="mDone">Skip to report</button></div>
           </div>
         <div id="mSidePane" hidden>
-            <p class="muted">Profile photos, head turned <b>90°</b> – one for each side. Place the yellow points: <b>5–6</b> top and bottom of the rim, <b>C</b> front of the cornea.</p>
-            <div class="chips" id="sSides" style="margin:0 0 10px"></div>
+            <p class="muted">Side view, head turned about 30°. Place the yellow points: <b>1–2</b> edges of the near lens, <b>3–4</b> edges of the far lens, <b>5–6</b> top and bottom of the near rim, <b>C</b> front of the cornea.</p>
             <div class="results" id="sResults"></div>
             <div class="grid3">
-              <label class="fld">Head turn °<input type="number" id="sTh" value="90" step="1" min="45" max="90"></label>
+              <label class="fld">Head turn °<input type="number" id="sTh" value="30" step="1" min="10" max="60"></label>
               <label class="fld">Posture °<input type="number" id="sPo" value="0" step="0.5" min="-15" max="15"></label>
-              <label class="fld">Frame B mm<input type="number" id="sA" step="0.5" readonly></label>
+              <label class="fld">Frame A mm<input type="number" id="sA" step="0.5" readonly></label>
             </div>
-            <div class="row"><button class="btn ghost" id="sRetake">Retake</button><button class="btn ghost" id="sNext">Left side →</button><button class="btn ghost" id="sBack">← Front</button><button class="btn" id="sDone">Report →</button></div>
+            <div class="row"><button class="btn ghost" id="sRetake">Retake side</button><button class="btn ghost" id="sBack">← Front</button><button class="btn" id="sDone">Report →</button></div>
           </div>
           </aside>
       </div>
@@ -132,6 +131,6 @@
 <div id="report" class="overlay" hidden><div class="sheet" id="reportBody"></div></div>
 <div id="toast"></div>
 
-<script type="module" src="js/main.js?v=5"></script>
+<script type="module" src="js/main.js?v=4"></script>
 </body>
 </html>
