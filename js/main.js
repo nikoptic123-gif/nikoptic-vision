@@ -1,5 +1,5 @@
 import { $, $$, state, camera, camError, dialog, toast, askCustomer, setCustomer, on, esc } from './core.js';
-import * as measure from './measure.js';
+import * as measure from './measure.js?v=6';
 import * as studio from './studio.js';
 import * as records from './records.js';
 

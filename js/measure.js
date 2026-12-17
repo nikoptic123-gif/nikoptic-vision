@@ -7,6 +7,72 @@ let mode = 'capture', loop = 0, busy = false, live = null;
 let P = null;                   // { img, w, h, lm, irisD, pR, pL, R:{l,r,t,b}, L:{...}, roll }
 let zoom = 1, pan = { x: 0, y: 0 }, drag = null;
 const opts = { cal: 'iris' };
+
+/* ---------- measuring clip (orange markers) ---------- */
+// front clip: bar markers A–B = 150 mm, centre marker C at 75 mm, hook markers 25 mm straight behind A and B
+const CLIP = { AB: 150, HOOK: 25 };
+function orangeMask(img, maxW) {
+  const sc = Math.min(1, maxW / img.width), w = Math.round(img.width * sc), h = Math.round(img.height * sc);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, m = new Uint8Array(w * h);
+  for (let i = 0, j = 0; j < m.length; i += 4, j++) { const r = d[i], gg = d[i + 1], b = d[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+    if (mx < 110 || mx - mn < .5 * mx || mx !== r) continue; const hue = 60 * (gg - b) / (mx - mn); if (hue > 6 && hue < 38) m[j] = 1; }
+  return { m, w, h, sc };
+}
+function isOrange(r, g, b) { const mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx < 100 || mx - mn < .45 * mx || mx !== r) return 0; const hue = 60 * (g - b) / (mx - mn); return hue > 4 && hue < 40 ? 1 : 0; }
+function findMarkers(img) {
+  const { m, w, h, sc } = orangeMask(img, 1000);
+  // dilate once so the two orange quadrants of a marker join
+  const dm = new Uint8Array(w * h);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (m[i] || m[i - 1] || m[i + 1] || m[i - w] || m[i + w]) dm[i] = 1; }
+  const lab = new Int32Array(w * h), comps = [], st = [];
+  for (let s = 0; s < w * h; s++) { if (!dm[s] || lab[s]) continue; const id = comps.length + 1; let n = 0, x0 = w, x1 = 0, y0 = h, y1 = 0; st.push(s); lab[s] = id;
+    while (st.length) { const i = st.pop(), x = i % w, y = (i / w) | 0; n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      for (const k of [i - 1, i + 1, i - w, i + w, i - w - 1, i - w + 1, i + w - 1, i + w + 1]) if (k >= 0 && k < w * h && dm[k] && !lab[k]) { lab[k] = id; st.push(k); } }
+    comps.push({ n, x0, x1, y0, y1 }); }
+  let cand = comps.filter(c => { const bw = c.x1 - c.x0 + 1, bh = c.y1 - c.y0 + 1, ar = bw / bh; return c.n > 12 && ar > .45 && ar < 2.2 && c.n / (bw * bh) > .2 && c.n / (bw * bh) < .85; });
+  if (!cand.length) return [];
+  cand.sort((a, b) => b.n - a.n); const ref = cand[Math.min(2, cand.length - 1)].n;
+  cand = cand.filter(c => c.n > ref * .25 && c.n < ref * 4).slice(0, 8);
+  // refine each centre at full resolution: centroid of orange pixels (the two opposite quadrants are symmetric about the centre)
+  const C = document.createElement('canvas'); C.width = img.width; C.height = img.height; const G = C.getContext('2d', { willReadFrequently: true }); G.drawImage(img, 0, 0);
+  return cand.map(c => { const pad = 3, X0 = Math.max(0, Math.floor((c.x0 - pad) / sc)), Y0 = Math.max(0, Math.floor((c.y0 - pad) / sc)), X1 = Math.min(img.width, Math.ceil((c.x1 + pad + 1) / sc)), Y1 = Math.min(img.height, Math.ceil((c.y1 + pad + 1) / sc));
+    const d = G.getImageData(X0, Y0, X1 - X0, Y1 - Y0).data; let sx = 0, sy = 0, n = 0;
+    for (let y = 0; y < Y1 - Y0; y++) for (let x = 0; x < X1 - X0; x++) { const i = (y * (X1 - X0) + x) * 4; if (isOrange(d[i], d[i + 1], d[i + 2])) { sx += x; sy += y; n++; } }
+    if (!n) return null;
+    const cx = X0 + sx / n + .5, cy = Y0 + sy / n + .5, r = Math.max(c.x1 - c.x0, c.y1 - c.y0) / sc / 2;
+    // the marker must look like a target: orange and black quarters alternating around the centre
+    let o = 0, k = 0, tr = 0, prev = -1, first = -1;
+    for (let a = 0; a < 16; a++) { const t = a * Math.PI / 8, px = Math.round(cx + Math.cos(t) * r * .55), py = Math.round(cy + Math.sin(t) * r * .55);
+      if (px < X0 || py < Y0 || px >= X1 || py >= Y1) continue; const i = ((py - Y0) * (X1 - X0) + (px - X0)) * 4, R = d[i], Gg = d[i + 1], Bb = d[i + 2];
+      const cl = isOrange(R, Gg, Bb) ? 1 : (R + Gg + Bb < 240 ? 0 : 2); if (cl === 1) o++; else if (cl === 0) k++;
+      if (cl < 2) { if (first < 0) first = cl; if (prev >= 0 && cl !== prev) tr++; prev = cl; } }
+    if (prev >= 0 && prev !== first) tr++;
+    if (o < 4 || o > 12 || k < 3 || tr < 3 || tr > 6) return null;
+    return { x: cx, y: cy, r, n }; }).filter(Boolean);
+}
+function frontClip(img) {
+  const mk = findMarkers(img); if (mk.length < 3) return null;
+  let best = null;
+  for (let i = 0; i < mk.length; i++) for (let j = i + 1; j < mk.length; j++) {
+    const a = mk[i], b = mk[j], L = Math.hypot(b.x - a.x, b.y - a.y), mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    for (let k = 0; k < mk.length; k++) { if (k === i || k === j) continue; const c = mk[k], e = Math.hypot(c.x - mid.x, c.y - mid.y) / L;
+      const rs = [a.r, b.r, c.r], rr = Math.max(...rs) / Math.min(...rs);
+      if (e < .06 && rr < 1.8 && L > 8 * Math.max(...rs) && (!best || L > best.L)) best = { a, b, c, L, e }; } }
+  if (!best) return null;
+  let [A, B] = best.a.x < best.b.x ? [best.a, best.b] : [best.b, best.a];
+  const rest = mk.filter(x => x !== A && x !== B && x !== best.c), near = (p) => rest.filter(q => Math.hypot(q.x - p.x, q.y - p.y) < best.L * .3).sort((u, v) => Math.hypot(u.x - p.x, u.y - p.y) - Math.hypot(v.x - p.x, v.y - p.y))[0] || null;
+  return { A, B, C: best.c, HA: near(A), HB: near(B) };
+}
+function clipScale(cl) {
+  const ab = Math.hypot(cl.B.x - cl.A.x, cl.B.y - cl.A.y), sBar = CLIP.AB / ab;
+  let Z = null, how = 'assumed 40 cm';
+  if (cl.HA && cl.HB) { const r = Math.hypot(cl.HB.x - cl.HA.x, cl.HB.y - cl.HA.y) / ab; if (r > .8 && r < .995) { Z = CLIP.HOOK * r / (1 - r); how = 'from the clip'; } }
+  if (!Z || Z < 150 || Z > 2000) { Z = 400; how = 'assumed 40 cm'; }
+  const roll = Math.atan2(cl.B.y - cl.A.y, cl.B.x - cl.A.x) * 180 / Math.PI;
+  return { sBar, Z, how, roll, ab };
+}
+
 const YEL = '#ffe600';
 let S = null;                   // side photo: { img, w, h, n1, n2, f1, f2, rt, rb, c }
 
@@ -61,7 +127,9 @@ async function usePhoto(img) {
   let r = null;
   try { r = await detectStill(img); } catch { }
   P = { img, w: img.width, h: img.height, lm: r?.lm || null, matrix: r?.matrix || null };
+  try { P.clip = frontClip(img); } catch { P.clip = null; }
   autoPoints();
+  setCal(P.clip ? 'clip' : (opts.cal === 'clip' ? 'iris' : opts.cal));
   mode = 'adjust'; zoom = 1; pan = { x: 0, y: 0 };
   setStep(1); $('#mGuide').style.display = 'none'; video.style.display = 'none'; cv.style.display = '';
   $('#mZoomBar').hidden = false;
@@ -79,7 +147,8 @@ function autoPoints() {
     pR = ir.R.c; pL = ir.L.c; P.irisD = (ir.R.d + ir.L.d) / 2; k = P.irisD / IRIS_MM;
     P.roll = Math.atan2(pL.y - pR.y, pL.x - pR.x) * 180 / Math.PI;
   }
-  const mid = (pR.x + pL.x) / 2, A = 50 * k, B = 36 * k, dbl = 18 * k;
+  if (P.clip) { const cs = clipScale(P.clip); k = 1 / (cs.sBar * (cs.Z + 5) / cs.Z); P.roll = cs.roll; }
+  const mid = P.clip ? P.clip.C.x : (pR.x + pL.x) / 2, A = 50 * k, B = 36 * k, dbl = 18 * k;
   P.pR = { ...pR }; P.pL = { ...pL };
   P.R = { r: mid - dbl / 2, l: mid - dbl / 2 - A, t: pR.y - .45 * B, b: pR.y + .55 * B };
   P.L = { l: mid + dbl / 2, r: mid + dbl / 2 + A, t: pL.y - .45 * B, b: pL.y + .55 * B };
@@ -124,6 +193,8 @@ function draw() {
   for (const [p, b] of [[P.pR, P.R], [P.pL, P.L]]) { ctx.beginPath(); ctx.moveTo(X(p.x), Y(p.y)); ctx.lineTo(X(p.x), Y(b.b)); ctx.stroke(); }
   ctx.setLineDash([]);
   for (const p of [P.pR, P.pL]) cross(X(p.x), Y(p.y), d, (P.irisD || 40) * V.s / 2);
+  if (P.clip && opts.cal === 'clip') { const c = P.clip; ctx.strokeStyle = '#00e0ff'; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.moveTo(X(c.A.x), Y(c.A.y)); ctx.lineTo(X(c.B.x), Y(c.B.y)); ctx.stroke();
+    for (const [p, l] of [[c.A, 'A'], [c.C, 'C'], [c.B, 'B'], [c.HA, ''], [c.HB, '']]) if (p) { ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), Math.max(6 * d, p.r * V.s * .9), 0, 7); ctx.stroke(); if (l) { ctx.font = `800 ${12 * d}px Manrope,sans-serif`; ctx.fillStyle = '#00e0ff'; ctx.fillText(l, X(p.x) + 10 * d, Y(p.y) - 10 * d); } } }
   if (drag) loupe(V, drag.pt, d);
 }
 function dot(x, y, d, label) {
@@ -195,27 +266,36 @@ $('#mZoomIn').onclick = () => zoomBy(1.3); $('#mZoomOut').onclick = () => zoomBy
 new ResizeObserver(() => draw()).observe(cv);
 
 /* ---------- calculations ---------- */
-$$('#mCal button').forEach(b => b.onclick = () => { opts.cal = b.dataset.v; $$('#mCal button').forEach(x => x.classList.toggle('on', x === b)); $('#mAfld').hidden = opts.cal !== 'frame'; results(); });
-['#mA', '#mVD', '#mPT', '#mWR'].forEach(s => $(s).oninput = results);
+function setCal(v) { opts.cal = v; $$('#mCal button').forEach(x => x.classList.toggle('on', x.dataset.v === v)); $('#mAfld').hidden = v !== 'frame'; const f = $('#mCEfld'); if (f) f.hidden = v !== 'clip'; }
+$$('#mCal button').forEach(b => b.onclick = () => { setCal(b.dataset.v); if (P) draw(); results(); });
+['#mCE', '#mA', '#mVD', '#mPT', '#mWR'].forEach(s => $(s).oninput = results);
 
 export function compute() {
   if (!P) return null;
   const A_in = parseFloat($('#mA').value);
   const Apx = ((P.R.r - P.R.l) + (P.L.r - P.L.l)) / 2;
-  let mm, scale;
-  if (opts.cal === 'frame' && A_in > 20) { mm = A_in / Apx; scale = `Frame lens width ${A_in} mm`; }
+  let mm, scale, mmE = null, conv = 1, cs = null;
+  if (opts.cal === 'clip' && P.clip) { cs = clipScale(P.clip); const dE = +($('#mCE') || {}).value || 22;
+    mm = cs.sBar * (cs.Z + 5) / cs.Z; mmE = cs.sBar * (cs.Z + dE) / cs.Z; conv = (cs.Z + dE + 10.5) / (cs.Z + dE);
+    scale = `Measuring clip (150 mm bar, camera ${Math.round(cs.Z / 10)} cm ${cs.how}; PD corrected to distance vision)`; }
+  else if (opts.cal === 'frame' && A_in > 20) { mm = A_in / Apx; scale = `Frame lens width ${A_in} mm`; }
   else if (P.irisD) { mm = IRIS_MM / P.irisD; scale = 'Iris diameter (approx.)'; }
   else { mm = 62 / (P.w * .16); scale = 'Default (enter frame size!)'; }
   const bridge = (P.R.r + P.L.l) / 2;
+  let pdX = null;
+  if (cs) { const u = { x: (P.clip.B.x - P.clip.A.x) / cs.ab, y: (P.clip.B.y - P.clip.A.y) / cs.ab }, C = P.clip.C, f = mmE * conv;
+    const pr = p => (p.x - C.x) * u.x + (p.y - C.y) * u.y; pdX = { pd: (pr(P.pL) - pr(P.pR)) * f, pdR: Math.abs(pr(P.pR)) * f, pdL: Math.abs(pr(P.pL)) * f }; }
   const vd = +$('#mVD').value || 12, panto = +$('#mPT').value || 0, wrap = +$('#mWR').value || 0, sm = S && S.res ? S.res : null;
   const m = {
     pd: Math.hypot(P.pL.x - P.pR.x, P.pL.y - P.pR.y) * mm,
     pdR: Math.abs(bridge - P.pR.x) * mm, pdL: Math.abs(P.pL.x - bridge) * mm,
+    clipDist: cs ? cs.Z : null,
     hR: (P.R.b - P.pR.y) * mm, hL: (P.L.b - P.pL.y) * mm,
     A: Apx * mm, B: ((P.R.b - P.R.t) + (P.L.b - P.L.t)) / 2 * mm, DBL: (P.L.l - P.R.r) * mm,
     vd, panto, wrap, scale, roll: P.roll || 0, date: new Date().toISOString(),
     side: !!sm, base: sm ? sm.base : null, headTurn: sm ? sm.th : null
   };
+  if (pdX) Object.assign(m, pdX);
   const nf = 400 / (400 + vd + 13.5);           // near convergence at 40 cm
   m.npd = m.pd * nf; m.npdR = m.pdR * nf; m.npdL = m.pdL * nf;
   m.ED = Math.hypot(m.A, m.B) * .98;
@@ -229,6 +309,7 @@ function results() {
   const m = compute(); if (!m) return;
   const warn = [];
   if (Math.abs(m.roll) > 2) warn.push(`Head tilted ${fmt(Math.abs(m.roll))}° – retake for best accuracy.`);
+  if (opts.cal === 'clip' && !P.clip) warn.push('Clip markers not found – use good light and keep all orange markers in the photo.');
   if (opts.cal === 'iris') warn.push('Iris scale is approximate (±1.5 mm). Enter the frame lens width for better accuracy.');
   if (m.hR < 10 || m.hL < 10) warn.push('Fitting height under 10 mm – check the bottom lines.');
   $('#mResults').innerHTML = `<span class="h"></span><span class="h">Right (OD)</span><span class="h">Left (OS)</span>
