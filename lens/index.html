@@ -19,7 +19,7 @@ button:focus-visible,input:focus-visible,label:focus-visible{outline:3px solid v
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-</head>
+<script type="importmap">{"imports":{"three":"../lib/three.module.js"}}</script></head>
 <body>
 <nav id="rail" aria-label="Main">
   <div class="brand"><img id="rlogo" alt="" hidden><b class="rbrand">EMAAR</b></div>
@@ -98,6 +98,11 @@ a.tile{color:inherit;text-decoration:none}
 .pchip{border:1.5px solid #952292;color:light-dark(#7a1c78,#f49ad0);border-radius:99px;padding:8px 16px;font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap}
 .hero{display:block;min-height:clamp(380px,34vw,520px);padding:56px max(24px,48px) 56px;background:linear-gradient(90deg,#1d1640 0,#1d1640 38%,#1d164000 62%),url(a/hero.webp) right center/auto 100% no-repeat,#1d1640;position:relative}
 .hero>div{position:relative;max-width:560px}
+.heroimg{display:none}
+@media(max-width:1000px){.hero,html[dir=rtl] .hero{background:#1d1640;min-height:0;padding:0 0 36px;display:flex;flex-direction:column}
+ .heroimg{display:block;width:100%;height:auto;aspect-ratio:1672/941;object-fit:cover;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+ .hero>div{max-width:none;padding:0 24px;margin-top:-8px}
+ html[dir=rtl] .heroimg{transform:scaleX(-1)}}
 html[dir=rtl] .hero{background:linear-gradient(270deg,#1d1640 0,#1d1640 38%,#1d164000 62%),url(a/hero.webp) left center/auto 100% no-repeat,#1d1640}
 .hero .hw{display:block;margin-bottom:18px;font-size:22px;font-weight:800;letter-spacing:3px;color:#fff;opacity:.9}
 .rbrand{color:#fff;font-weight:800;font-size:16px;letter-spacing:1.5px;padding:8px 0}
@@ -111,11 +116,12 @@ html[dir=rtl] .hero{background:linear-gradient(270deg,#1d1640 0,#1d1640 38%,#1d1
 .tile{background:var(--bg);border-radius:14px;padding:18px}
 .tile:hover{box-shadow:0 6px 20px #1d164014}
 @media(max-width:1000px){.hero{padding-inline:20px}.sec{padding:0 20px}.tiles{padding-inline:20px}}
-@media(max-width:700px){.hero{min-height:0;background:#1d1640 url(a/hero-m.webp) right bottom/auto 100% no-repeat;padding-bottom:40px}.hero::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#1d1640 35%,#1d1640cc 60%,#1d164000)}.hbar{min-height:56px}.hbar h1{font-size:18px}.pchip{font-size:13px;padding:6px 12px}.hero{padding:28px 20px 32px}.hero h1{font-size:30px}.ctas .cta{flex:1 1 100%;justify-content:center}}
+@media(max-width:700px){.hbar{min-height:56px}.hbar h1{font-size:18px}.pchip{font-size:13px;padding:6px 12px}.hero{padding:28px 20px 32px}.hero h1{font-size:30px}.ctas .cta{flex:1 1 100%;justify-content:center}}
 </style>
 <section id="home">
   <div class="hbar"><h1>Welcome</h1><div class="lang" role="group" aria-label="Language"><button data-lang="en">EN</button><button data-lang="fa">فارسی</button><button data-lang="ar">العربية</button></div><a class="pchip" href="https://nikoptic123-gif.github.io/nikoptic-vision/">Open Vision Center</a></div>
   <div class="hero">
+    <img class="heroimg" src="a/hero.webp" alt="">
     <div>
       <img id="wm1" alt="" hidden><b class="hw">EMAAR</b>
       <h1>See the lens before you buy it.</h1>
@@ -227,7 +233,7 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--b3);touch-a
     <p class="thp">Same prescription in four lens indices. Higher index = thinner and lighter lens.</p>
     <div class="throw" id="thRow"></div>
     <div class="thbar"><span class="thv" id="thVal"></span><input type="range" id="thR" min="-8" max="6" step="0.25" value="-4" aria-label="Power"><div class="thticks"><span>-8</span><span>-6</span><span>-4</span><span>-2</span><span>0</span><span>+2</span><span>+4</span><span>+6</span></div></div>
-    <p class="thp small">Side view, 60 mm lens. Thickness is drawn 1.5× for clarity. Typical values; the real lens depends on frame size, PD and base curve.</p>
+    <p class="thp small">60 mm lens. Thickness is drawn 1.5× for clarity. Typical values; the real lens depends on frame size, PD and base curve.</p>
   </div>
 </section>
 <style>
@@ -238,6 +244,9 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--b3);touch-a
 .throw{display:grid;grid-template-columns:repeat(4,minmax(0,230px));gap:8px;width:100%;justify-content:center}
 .thc{display:flex;flex-direction:column;align-items:center}
 .thc svg{width:100%;max-width:230px;height:auto}
+.thc canvas.th3{display:none;width:100%;max-width:230px;aspect-ratio:230/300;border-radius:18px}
+.is3d .thc svg{display:none}.is3d .thc canvas.th3{display:block}
+#th{background:linear-gradient(#dfe6f0,#c3cfe0 55%,#aebdd3)}
 .thl{background:#f4f7fb;border:1px solid #c8d3e3;border-radius:10px;padding:3px 14px;font-weight:700;color:#1d1640;margin-bottom:-6px}
 .thn{text-align:center;color:#1d1640;margin-top:-4px}.thn b{display:block;font-size:20px}.thn small{color:#43506b}.thn em{display:inline-block;margin-inline-start:6px;font-style:normal;font-weight:700;color:#fff;background:var(--grad);border-radius:99px;padding:1px 8px;font-size:12px}
 .thbar{background:#f4f7fbee;border-radius:16px;padding:12px 20px 8px;width:min(620px,100%);margin-top:14px;box-shadow:0 6px 20px #1d164022;text-align:center}
@@ -410,7 +419,7 @@ const I18N={
 "In the same light, cold usually makes a lens darker and slower to clear. Colour, material, coating and UV intensity also matter. The models were not all tested in one shared trial.":["در نور یکسان، سرما معمولاً لنز را تیره‌تر و روشن شدنش را کندتر می‌کند. رنگ، جنس، پوشش و شدت UV هم اثر دارند. همه‌ی مدل‌ها در یک آزمایش مشترک تست نشده‌اند.","في الضوء نفسه، يجعل البرد العدسة عادةً أغمق وأبطأ في الصفاء. اللون والمادة والطلاء وشدة الأشعة تؤثر أيضاً. لم تُختبر كل الطرازات في تجربة واحدة."],
 "* In-mass darkening time is not reported by the manufacturer; the animation uses a typical value.":["* زمان تیره شدن این‌مس را سازنده اعلام نکرده؛ انیمیشن از یک مقدار معمول استفاده می‌کند.","* زمن تغميق عدسات الكتلة لم تُعلنه الشركة؛ تستخدم الحركة قيمة نموذجية."],
 "Category 3 reached at":["رسیدن به کتگوری ۳ در","بلوغ الفئة ٣ عند"],"Clear again (per spec) at":["روشن شدن دوباره (طبق مشخصات) در","العودة للصفاء (حسب المواصفات) عند"],"active":["فعال","نشطة"],"polarized":["پلاریزه","مستقطبة"],
-"Lens Thickness":["ضخامت لنز","سماكة العدسة"],"Thickness":["ضخامت","السماكة"],"Compare 1.50, 1.61, 1.67 and 1.74 side by side":["مقایسه‌ی ۱.۵۰، ۱.۶۱، ۱.۶۷ و ۱.۷۴ کنار هم","مقارنة 1.50 و1.61 و1.67 و1.74 جنباً إلى جنب"],"Same prescription in four lens indices. Higher index = thinner and lighter lens.":["یک نمره در چهار ضریب شکست. ضریب بالاتر = لنز نازک‌تر و سبک‌تر.","الوصفة نفسها بأربعة معاملات انكسار. معامل أعلى = عدسة أرق وأخف."],"Side view, 60 mm lens. Thickness is drawn 1.5× for clarity. Typical values; the real lens depends on frame size, PD and base curve.":["نمای کنار، لنز ۶۰ میلی‌متری. ضخامت برای وضوح ۱.۵ برابر کشیده شده. اعداد معمولی‌اند؛ لنز واقعی به اندازه‌ی فریم، PD و بیس بستگی دارد.","منظر جانبي، عدسة 60 مم. السماكة مرسومة 1.5× للوضوح. القيم نموذجية؛ العدسة الفعلية تعتمد على مقاس الإطار والمسافة الحدقية والانحناء."],"Edge thickness":["ضخامت لبه","سماكة الحافة"],"Centre thickness":["ضخامت مرکز","سماكة المركز"],"Medical Filter":["مدیکال فیلتر","فلتر طبي"],"Myopia Control":["کنترل مایوپیا","التحكم بقصر النظر"],"Myopia":["مایوپیا","قصر النظر"],"EMAAR myopia lenses, clinical protocol and fitting":["لنزهای مایوپیای EMAAR، پروتکل بالینی و فیتینگ","عدسات EMAAR لقصر النظر، البروتوكول السريري والتركيب"],"Surface Protection":["محافظت سطحی","حماية السطح"],"Anti-Reflective Technologies":["فناوری‌های ضدبازتاب","تقنيات مضادة للانعكاس"],"Advanced Surface Treatments":["فناوری‌های پیشرفته‌ی اصلاح سطح","معالجات سطحية متقدمة"],"Low-Light Optical Solutions":["راهکارهای اپتیکی شرایط کم‌نور","حلول بصرية للإضاءة المنخفضة"],"Selective Spectral Filters":["فیلترهای انتخابی طیف نور","مرشحات طيفية انتقائية"]
+"Lens Thickness":["ضخامت لنز","سماكة العدسة"],"Thickness":["ضخامت","السماكة"],"Compare 1.50, 1.61, 1.67 and 1.74 side by side":["مقایسه‌ی ۱.۵۰، ۱.۶۱، ۱.۶۷ و ۱.۷۴ کنار هم","مقارنة 1.50 و1.61 و1.67 و1.74 جنباً إلى جنب"],"Same prescription in four lens indices. Higher index = thinner and lighter lens.":["یک نمره در چهار ضریب شکست. ضریب بالاتر = لنز نازک‌تر و سبک‌تر.","الوصفة نفسها بأربعة معاملات انكسار. معامل أعلى = عدسة أرق وأخف."],"60 mm lens. Thickness is drawn 1.5× for clarity. Typical values; the real lens depends on frame size, PD and base curve.":["لنز ۶۰ میلی‌متری. ضخامت برای وضوح ۱.۵ برابر کشیده شده. اعداد معمولی‌اند؛ لنز واقعی به اندازه‌ی فریم، PD و بیس بستگی دارد.","عدسة 60 مم. السماكة مرسومة 1.5× للوضوح. القيم نموذجية؛ العدسة الفعلية تعتمد على مقاس الإطار والمسافة الحدقية والانحناء."],"Edge thickness":["ضخامت لبه","سماكة الحافة"],"Centre thickness":["ضخامت مرکز","سماكة المركز"],"Medical Filter":["مدیکال فیلتر","فلتر طبي"],"Myopia Control":["کنترل مایوپیا","التحكم بقصر النظر"],"Myopia":["مایوپیا","قصر النظر"],"EMAAR myopia lenses, clinical protocol and fitting":["لنزهای مایوپیای EMAAR، پروتکل بالینی و فیتینگ","عدسات EMAAR لقصر النظر، البروتوكول السريري والتركيب"],"Surface Protection":["محافظت سطحی","حماية السطح"],"Anti-Reflective Technologies":["فناوری‌های ضدبازتاب","تقنيات مضادة للانعكاس"],"Advanced Surface Treatments":["فناوری‌های پیشرفته‌ی اصلاح سطح","معالجات سطحية متقدمة"],"Low-Light Optical Solutions":["راهکارهای اپتیکی شرایط کم‌نور","حلول بصرية للإضاءة المنخفضة"],"Selective Spectral Filters":["فیلترهای انتخابی طیف نور","مرشحات طيفية انتقائية"]
 };
 const LANGS=[['en','EN','English'],['fa','فا','فارسی'],['ar','ع','العربية']];
 let LANG=(()=>{try{return localStorage.getItem('nikLang')||'en'}catch(e){return 'en'}})();
@@ -610,10 +619,54 @@ function thSVG(P,n,ct0,lab){const g=thGeo(P,n,ct0),k=4.6,kx=4.6*1.5,cx=118,cy=15
  <path d="${face}" fill="url(#tf${lab})" stroke="#ffffffaa" stroke-width="1"/>
  <path d="${fr}${bk}Z" fill="url(#tg${lab})" stroke="#5d7fb3" stroke-width="1.2" stroke-linejoin="round"/>
  <path d="${fr}" fill="none" stroke="#fff" stroke-width="2" stroke-opacity=".85"/></svg>`}
-function thRender(){const P=thP,base=thGeo(P,1.5,2).ct,bE=thGeo(P,1.5,2).et,mx=P<0?bE:base;
+function thRender(){th3dRender().then(ok=>{if(ok)$('#thRow').classList.add('is3d')});const P=thP,base=thGeo(P,1.5,2).ct,bE=thGeo(P,1.5,2).et,mx=P<0?bE:base;
  $('#thVal').textContent=(P>0?'+':'')+P.toFixed(2)+' D';
  $('#thRow').innerHTML=THI.map(([n,l,ct])=>{const g=thGeo(P,n,ct),m=P<0?g.et:g.ct,pc=Math.round((1-m/mx)*100);
-  return `<div class="thc"><span class="thl">${l}</span>${thSVG(P,n,ct,l.replace('.',''))}<div class="thn"><b>${(P<0?g.et:g.ct).toFixed(1)} mm</b><small>${P<0?'Edge thickness':'Centre thickness'}</small>${pc>0?`<em>−${pc}%</em>`:''}</div></div>`}).join('')}
+  return `<div class="thc"><span class="thl">${l}</span>${thSVG(P,n,ct,l.replace('.',''))}<canvas class="th3" aria-hidden="true"></canvas><div class="thn"><b>${(P<0?g.et:g.ct).toFixed(1)} mm</b><small>${P<0?'Edge thickness':'Centre thickness'}</small>${pc>0?`<em>−${pc}%</em>`:''}</div></div>`}).join('')}
+
+/* ---------- real 3D lenses for the thickness page (three.js from the Vision Center lib) ---------- */
+const T3={on:false,ready:null,raf:0,cvs:[],meshes:[],key:''};
+function th3dInit(){if(T3.ready)return T3.ready;T3.ready=(async()=>{
+ const THREE=await import('../lib/three.module.js'),{RoomEnvironment}=await import('../lib/RoomEnvironment.js');
+ const r=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;
+ r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
+ const sc=new THREE.Scene();sc.background=new THREE.Color('#c3cfe0');
+ sc.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;
+ const cam=new THREE.PerspectiveCamera(30,230/300,1,2000);cam.position.set(0,34,240);cam.lookAt(0,12,0);
+ const key=new THREE.DirectionalLight(0xffffff,1.5);key.position.set(-60,160,90);key.castShadow=true;key.shadow.mapSize.set(1024,1024);
+ Object.assign(key.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:10,far:400});key.shadow.radius=8;
+ const rim=new THREE.DirectionalLight(0xe8efff,1.2);rim.position.set(90,60,-120);sc.add(key,rim,new THREE.HemisphereLight(0xf2f6ff,0x7d8fab,.6));
+ const fl=new THREE.Mesh(new THREE.PlaneGeometry(800,800),new THREE.ShadowMaterial({opacity:.18}));fl.rotation.x=-Math.PI/2;fl.position.y=-26;fl.receiveShadow=true;sc.add(fl);
+ const pm=new THREE.MeshPhysicalMaterial({color:'#e6ecf5',roughness:.25,clearcoat:.7}),rm=new THREE.MeshStandardMaterial({color:'#8496b5',roughness:.4});
+ [[34,36,7,-22.5,pm],[31,32,3,-17.5,rm],[30,31,5,-13.5,pm]].forEach(([a,b,h,y,m])=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,96),m);c.position.y=y;c.castShadow=c.receiveShadow=true;sc.add(c)});
+ const grp=new THREE.Group();sc.add(grp);
+ Object.assign(T3,{THREE,r,sc,cam,grp});return T3})();return T3.ready}
+function th3dMesh(P,n,ct0){const{THREE}=T3,g=thGeo(P,n,ct0),F1=P<0?Math.max(.5,4+P*.25):Math.min(10,4+P*.6),F2=P-F1,R1=(n-1)*1000/F1,R2=F2===0?1e9:(n-1)*1000/F2;
+ const s=(R,y)=>R>0?R-Math.sqrt(Math.max(0,R*R-y*y)):-(-R-Math.sqrt(Math.max(0,R*R-y*y)));
+ const raw=y=>s(-R2,y)-s(R1,y),t0=g.ct-raw(0),EX=1.5;
+ const W=30,H=24.5,ex=3.2,NA=120,NR=20,rho=th=>1/Math.pow(Math.pow(Math.abs(Math.cos(th))/W,ex)+Math.pow(Math.abs(Math.sin(th))/H,ex),1/ex);
+ const zf=r=>-s(R1,r),zb=r=>zf(r)-(raw(r)+t0)*EX;const pos=[],idx=[],ring=[];const add=(x,y,z)=>{pos.push(x,y,z);return pos.length/3-1};
+ for(const face of[0,1]){const c0=add(0,0,face?zb(0):zf(0)),rows=[];
+  for(let i=1;i<=NR;i++){const row=[];for(let j=0;j<NA;j++){const th=j/NA*Math.PI*2,r=Math.min(rho(th),30)*i/NR;row.push(add(r*Math.cos(th),r*Math.sin(th),face?zb(r):zf(r)))}rows.push(row)}
+  for(let j=0;j<NA;j++){const k=(j+1)%NA;face?idx.push(c0,rows[0][k],rows[0][j]):idx.push(c0,rows[0][j],rows[0][k])}
+  for(let i=1;i<NR;i++)for(let j=0;j<NA;j++){const k=(j+1)%NA,a=rows[i-1][j],b=rows[i-1][k],c=rows[i][j],d=rows[i][k];face?idx.push(a,d,c,a,b,d):idx.push(a,c,d,a,d,b)}
+  ring.push(rows[NR-1])}
+ for(let j=0;j<NA;j++){const k=(j+1)%NA,a=ring[0][j],b=ring[0][k],c=ring[1][j],d=ring[1][k];idx.push(a,b,d,a,d,c)}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();geo.translate(0,0,-(zf(0)+zb(0))/2);
+ const mat=new THREE.MeshPhysicalMaterial({color:0xf6faff,roughness:.02,transmission:.96,thickness:5,ior:n,attenuationColor:new THREE.Color('#b8d3f2'),attenuationDistance:45,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2.3,side:THREE.DoubleSide});
+ const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.rotation.z=Math.PI/2;const o=new THREE.Group();o.add(m);return o}
+async function th3dRender(){
+ try{await th3dInit()}catch(e){return false}
+ const key=thP+'';if(T3.key!==key){T3.meshes.forEach(m=>{T3.grp.remove(m);m.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})});T3.meshes=THI.map(([n,l,ct])=>th3dMesh(thP,n,ct));T3.key=key}
+ T3.cvs=[...document.querySelectorAll('#thRow canvas.th3')];T3.on=true;if(!T3.raf)T3.raf=requestAnimationFrame(th3dLoop);return true}
+function th3dLoop(t){if(!T3.on||document.querySelector('#th').hidden){T3.raf=0;return}
+ const{r,sc,cam,grp}=T3,d=Math.min(2,devicePixelRatio||1);
+ T3.cvs.forEach((cv,i)=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;const W=Math.round(w*d),H=Math.round(h*d);
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  r.setPixelRatio(1);if(r.domElement.width!==W||r.domElement.height!==H){r.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}
+  const m=T3.meshes[i];grp.clear();grp.add(m);m.position.y=25+Math.sin(t/900+i)*2.2;m.rotation.y=t/2600+i*.4;
+  r.render(sc,cam);cv.getContext('2d').drawImage(r.domElement,0,0)});
+ T3.raf=requestAnimationFrame(th3dLoop)}
 
 const SCENES=[['cam','Camera'],['night','Night drive'],['day','Day drive'],['coast','Coastal road']];
 
