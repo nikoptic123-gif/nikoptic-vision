@@ -96,7 +96,9 @@ a.tile{color:inherit;text-decoration:none}
 .hbar{background:var(--bg);border-bottom:1px solid var(--line);min-height:64px;padding-top:0;padding-bottom:0}
 .hbar h1{font-size:22px;margin:0}
 .pchip{border:1.5px solid #952292;color:light-dark(#7a1c78,#f49ad0);border-radius:99px;padding:8px 16px;font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap}
-.hero{display:block;min-height:0;padding:48px max(24px,48px) 56px;background-color:#1d1640;background-image:radial-gradient(circle at 85% 40%,#e31e8f40 0,transparent 40%),radial-gradient(circle at 70% 50%,#ffffff10 0 120px,transparent 121px),radial-gradient(circle at 90% 50%,#ffffff10 0 120px,transparent 121px)}
+.hero{display:block;min-height:clamp(380px,34vw,520px);padding:56px max(24px,48px) 56px;background:linear-gradient(90deg,#1d1640 0,#1d1640 38%,#1d164000 62%),url(a/hero.webp) right center/auto 100% no-repeat,#1d1640;position:relative}
+.hero>div{position:relative;max-width:560px}
+html[dir=rtl] .hero{background:linear-gradient(270deg,#1d1640 0,#1d1640 38%,#1d164000 62%),url(a/hero.webp) left center/auto 100% no-repeat,#1d1640}
 .hero .hw{display:block;margin-bottom:18px;font-size:22px;font-weight:800;letter-spacing:3px;color:#fff;opacity:.9}
 .rbrand{color:#fff;font-weight:800;font-size:16px;letter-spacing:1.5px;padding:8px 0}
 .hero h1{font-size:clamp(30px,3.6vw,44px);line-height:1.08;max-width:16ch}
@@ -109,7 +111,7 @@ a.tile{color:inherit;text-decoration:none}
 .tile{background:var(--bg);border-radius:14px;padding:18px}
 .tile:hover{box-shadow:0 6px 20px #1d164014}
 @media(max-width:1000px){.hero{padding-inline:20px}.sec{padding:0 20px}.tiles{padding-inline:20px}}
-@media(max-width:700px){.hbar{min-height:56px}.hbar h1{font-size:18px}.pchip{font-size:13px;padding:6px 12px}.hero{padding:28px 20px 32px}.hero h1{font-size:30px}.ctas .cta{flex:1 1 100%;justify-content:center}}
+@media(max-width:700px){.hero{min-height:0;background:#1d1640 url(a/hero-m.webp) right bottom/auto 100% no-repeat;padding-bottom:40px}.hero::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#1d1640 35%,#1d1640cc 60%,#1d164000)}.hbar{min-height:56px}.hbar h1{font-size:18px}.pchip{font-size:13px;padding:6px 12px}.hero{padding:28px 20px 32px}.hero h1{font-size:30px}.ctas .cta{flex:1 1 100%;justify-content:center}}
 </style>
 <section id="home">
   <div class="hbar"><h1>Welcome</h1><div class="lang" role="group" aria-label="Language"><button data-lang="en">EN</button><button data-lang="fa">فارسی</button><button data-lang="ar">العربية</button></div><a class="pchip" href="https://nikoptic123-gif.github.io/nikoptic-vision/">Open Vision Center</a></div>
