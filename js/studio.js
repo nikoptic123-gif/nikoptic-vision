@@ -312,54 +312,87 @@ function draw2d(A, B) {
     <text x="${cx}" y="${y1 - (zmax - zmin) * k - 26}" fill="#fff" text-anchor="middle" font-size="17" font-weight="600">Standard 1.50 · ${fmt(Math.max(A.te, A.tc))} mm</text>
     <text x="${cx}" y="${y2 - (zmax - zmin) * k - 26}" fill="#f49ad0" text-anchor="middle" font-size="17" font-weight="600">Nikoptic ${INDEX[L3.idx].n.toFixed(2)} · ${fmt(Math.max(B.te, B.tc))} mm</text>`;
 }
+const SHOW = [0, 2, 3, 4];   // indices shown on pedestals: 1.50, 1.60, 1.67, 1.74
 function init3d() {
   if (L3.three) return;
   const cv = $('#s3d'), r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false });
-  r.setPixelRatio(Math.min(2, devicePixelRatio)); r.toneMapping = THREE.ACESFilmicToneMapping;
-  const sc = new THREE.Scene(); sc.background = new THREE.Color('#120e26');
+  r.setPixelRatio(Math.min(2, devicePixelRatio)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+  const sc = new THREE.Scene(); sc.background = new THREE.Color('#7f93b2'); r.toneMappingExposure = .95;
   const pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(new RoomEnvironment(), .04).texture;
-  const cam = new THREE.PerspectiveCamera(35, 1, 1, 2000); cam.position.set(0, 0, 230);
-  sc.add(new THREE.DirectionalLight(0xffffff, 1.2).translateX(80).translateY(100).translateZ(120));
+  const cam = new THREE.PerspectiveCamera(30, 1, 1, 3000); cam.position.set(0, 55, 330); cam.lookAt(0, 22, 0);
+  const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-120, 220, 160); key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -220, right: 220, top: 160, bottom: -60, near: 10, far: 700 }); key.shadow.radius = 6;
+  const rim = new THREE.DirectionalLight(0xdfe9ff, 1.4); rim.position.set(160, 120, -220);
+  sc.add(key, rim, new THREE.HemisphereLight(0xeef3ff, 0x6f7f99, .7));
+  // studio floor and back wall
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshStandardMaterial({ color: '#7d90ad', roughness: .5, metalness: 0 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -36; floor.receiveShadow = true; sc.add(floor);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(2400, 900), new THREE.MeshStandardMaterial({ color: '#8698b5', roughness: .9 }));
+  wall.position.set(0, 300, -260); sc.add(wall);
+  // pedestals: stacked rounded discs like a product stand
+  const pedMat = new THREE.MeshPhysicalMaterial({ color: '#c9d4e4', roughness: .28, metalness: .05, clearcoat: .6 }), ringMat = new THREE.MeshStandardMaterial({ color: '#5e7091', roughness: .4 });
+  const peds = [];
+  SHOW.forEach((_, i) => { const g = new THREE.Group();
+    const p1 = new THREE.Mesh(new THREE.CylinderGeometry(36, 38, 8, 96), pedMat); p1.position.y = -32;
+    const p2 = new THREE.Mesh(new THREE.CylinderGeometry(32.5, 33.5, 4, 96), ringMat); p2.position.y = -26;
+    const p3 = new THREE.Mesh(new THREE.CylinderGeometry(31.5, 32.5, 7, 96), pedMat); p3.position.y = -20.5;
+    [p1, p2, p3].forEach(m => { m.castShadow = m.receiveShadow = true; g.add(m); });
+    sc.add(g); peds.push(g); });
   const grp = new THREE.Group(); sc.add(grp);
-  L3.three = { r, sc, cam, grp, meshes: [] };
+  L3.three = { r, sc, cam, grp, meshes: [], peds };
   let dr = null;
-  cv.addEventListener('pointerdown', e => { dr = { x: e.clientX, y: e.clientY, ry: L3.rotY, rx: L3.rotX }; cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener('pointermove', e => { if (!dr) return; L3.rotY = dr.ry + (e.clientX - dr.x) * .01; L3.rotX = clamp(dr.rx + (e.clientY - dr.y) * .01, -1.2, 1.2); L3.idle = performance.now(); });
+  cv.addEventListener('pointerdown', e => { dr = { x: e.clientX, y: e.clientY, ry: L3.rotY }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => { if (!dr) return; L3.rotY = dr.ry + (e.clientX - dr.x) * .01; L3.idle = performance.now(); });
   cv.addEventListener('pointerup', () => dr = null);
 }
+// edged lens: the frame shape (rounded rectangle) cut from the blank, with its real front/back curves
 function lensMesh(prof, I, tint) {
-  const g = new THREE.Group(), pts = [];
-  prof.pts.forEach(p => pts.push(new THREE.Vector2(Math.max(p.r, .001), p.zf)));
-  prof.pts.slice().reverse().forEach(p => pts.push(new THREE.Vector2(Math.max(p.r, .001), p.zb)));
-  const len = L3.cut ? Math.PI * 1.5 : Math.PI * 2;
-  const geo = new THREE.LatheGeometry(pts, 96, Math.PI * .25, len); geo.rotateX(Math.PI / 2);
-  const mat = new THREE.MeshPhysicalMaterial({ color: tint, metalness: 0, roughness: .04, transmission: .92, thickness: 3, ior: I.n, clearcoat: 1, envMapIntensity: 1.4, side: THREE.DoubleSide, transparent: true, opacity: .96 });
-  g.add(new THREE.Mesh(geo, mat));
-  const shape = new THREE.Shape(pts.map(p => new THREE.Vector2(p.x, p.y)));
-  const capMat = new THREE.MeshStandardMaterial({ color: tint === 0xffffff ? 0xd8d2e8 : 0xf49ad0, roughness: .35, side: THREE.DoubleSide });
-  for (const a of [Math.PI * .25, Math.PI * .25 + len]) {
-    const cg = new THREE.ShapeGeometry(shape); cg.rotateY(-Math.PI / 2); cg.rotateY(a); cg.rotateX(Math.PI / 2);
-    g.add(new THREE.Mesh(cg, capMat));
-  }
-  return g;
+  const W = 26, Hh = 22, ex = 3.2, NA = 128, NR = 22, n = I.n, F1 = prof.F1, F2 = L3.sph - F1, tc = prof.tc;
+  const rho = th => { const c = Math.abs(Math.cos(th)), s2 = Math.abs(Math.sin(th)); return 1 / Math.pow(Math.pow(c / W, ex) + Math.pow(s2 / Hh, ex), 1 / ex); };
+  const zf = r => tc - sag(F1, r, n), zb = r => sag(F2, r, n);
+  const pos = [], idx = [], ring = [];
+  const add = (x, y, z) => { pos.push(x, y, z); return pos.length / 3 - 1; };
+  // front and back surfaces (polar grid inside the contour)
+  for (const face of [0, 1]) { const c0 = add(0, 0, face ? zb(0) : zf(0)), rows = [];
+    for (let i = 1; i <= NR; i++) { const row = []; for (let j = 0; j < NA; j++) { const th = j / NA * Math.PI * 2, r = rho(th) * i / NR, x = r * Math.cos(th), y = r * Math.sin(th);
+      row.push(add(x, y, face ? zb(r) : zf(r))); } rows.push(row); }
+    for (let j = 0; j < NA; j++) { const k = (j + 1) % NA; face ? idx.push(c0, rows[0][k], rows[0][j]) : idx.push(c0, rows[0][j], rows[0][k]); }
+    for (let i = 1; i < NR; i++) for (let j = 0; j < NA; j++) { const k = (j + 1) % NA, a = rows[i - 1][j], b = rows[i - 1][k], c = rows[i][j], d = rows[i][k];
+      face ? idx.push(a, d, c, a, b, d) : idx.push(a, c, d, a, d, b); }
+    ring.push(rows[NR - 1]); }
+  // polished edge wall
+  for (let j = 0; j < NA; j++) { const k = (j + 1) % NA, a = ring[0][j], b = ring[0][k], c = ring[1][j], d = ring[1][k]; idx.push(a, b, d, a, d, c); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const mat = new THREE.MeshPhysicalMaterial({ color: tint, metalness: 0, roughness: .03, transmission: .95, thickness: 4, ior: I.n, attenuationColor: new THREE.Color('#b9d6f5'), attenuationDistance: 40,
+    clearcoat: 1, clearcoatRoughness: .02, specularIntensity: 1, envMapIntensity: 2.2, side: THREE.DoubleSide });
+  const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.rotation.z = Math.PI / 2;
+  const g = new THREE.Group(); g.add(m); g.userData.h = W; return g;
 }
 function render3d(t) {
   const T = L3.three, cv = $('#s3d'), w = cv.clientWidth, h = cv.clientHeight;
   if (!w) return;
-  if (cv.width !== Math.round(w * T.r.getPixelRatio())) { T.r.setSize(w, h, false); T.cam.aspect = w / h; T.cam.updateProjectionMatrix(); T.cam.position.z = 230 * Math.max(1, 1.6 / (w / h)); }
-  if (L3.dirty && L3.res) {
+  const grid = w / h < .95, sp = 86, LH = 52;
+  if (cv.width !== Math.round(w * T.r.getPixelRatio())) { T.r.setSize(w, h, false); T.cam.aspect = w / h; T.cam.updateProjectionMatrix(); }
+  const half = Math.tan(15 * Math.PI / 180), spanW = grid ? sp * 2 + 30 : sp * 3 + 80, spanH = grid ? LH * 2 + 150 : LH + 62;
+  const z = Math.max(spanW / 2 / half / T.cam.aspect, spanH / 2 / half) * 1.02;
+  const pos = k => grid ? [(k % 2 - .5) * sp * 1.05, 0, k < 2 ? -130 : 0] : [(k - 1.5) * sp, 0, 0];
+  T.cam.position.set(0, grid ? 95 : 24, z + (grid ? 40 : 0)); T.cam.lookAt(0, grid ? 8 : 6, grid ? -65 : 0);
+  if (L3.dirty || T.grid !== grid) {
     T.meshes.forEach(m => { T.grp.remove(m); m.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); });
-    const [A, B] = L3.res;
-    const a = lensMesh(A, INDEX[0], 0xffffff), b = lensMesh(B, INDEX[L3.idx], 0xe9fbfd);
-    a.position.x = -L3.dia * .62; b.position.x = L3.dia * .62;
-    T.meshes = [a, b]; T.grp.add(a, b); L3.dirty = false;
+    L3.profs = SHOW.map(i => lensProfile(L3.sph, L3.dia, INDEX[i]));
+    T.meshes = L3.profs.map((P, k) => { const m = lensMesh(P, INDEX[SHOW[k]], 0xf4f9ff), q = pos(k); m.position.set(q[0], LH / 2 - 17.5, q[2]); return m; });
+    T.peds.forEach((p, k) => { const q = pos(k); p.position.set(q[0], 0, q[2]); });
+    T.grp.add(...T.meshes); L3.dirty = false; T.grid = grid;
   }
-  if (!L3.idle || t - L3.idle > 4000) L3.rotY = -.5 + Math.sin(t / 3000) * .5;
-  T.meshes.forEach(m => { m.rotation.y = L3.rotY; m.rotation.x = L3.rotX; });
+  if (!L3.idle || t - L3.idle > 4000) L3.rotY = -1.15 + Math.sin(t / 3500) * .3;
+  T.meshes.forEach(m => { m.rotation.y = L3.rotY; });
   T.r.render(T.sc, T.cam);
   if (!render3d.lab || t - render3d.lab > 300) {
-    render3d.lab = t; const [A, B] = L3.res;
-    labels.innerHTML = tag(30, 20, `Standard 1.50<small>${fmt(Math.max(A.te, A.tc))} mm · ${fmt(A.weight)} g</small>`) + tag(70, 20, `Nikoptic ${INDEX[L3.idx].n.toFixed(2)}<small>${fmt(Math.max(B.te, B.tc))} mm · ${fmt(B.weight)} g</small>`);
+    render3d.lab = t;
+    labels.innerHTML = L3.profs.map((P, k) => { const q = pos(k), v = new THREE.Vector3(q[0], LH - 6, q[2]).project(T.cam);
+      const I = INDEX[SHOW[k]], th = L3.sph < 0 ? P.te : P.tc;
+      return tag((v.x + 1) * 50, Math.max(8, (1 - v.y) / 2 * h - 54), `${I.n.toFixed(2)}<small>${fmt(th)} mm · ${fmt(P.weight)} g</small>`); }).join('');
   }
 }
 
