@@ -6,7 +6,7 @@
 <title>Nikoptic Vision Center</title>
 <link rel="icon" href="img/symbol.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=4">
+<link rel="stylesheet" href="css/app.css?v=6">
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 </head>
 <body>
@@ -72,7 +72,8 @@
             <p class="muted">Drag the yellow rings onto the pupil centres and the yellow lines onto the inner edges of the frame. Drag empty space to pan.</p>
             <div class="results" id="mResults"></div>
             <h4>Scale reference</h4>
-            <div class="seg" id="mCal"><button data-v="iris" class="on">Iris (auto)</button><button data-v="frame">Frame lens width</button></div>
+            <div class="seg" id="mCal"><button data-v="iris" class="on">Iris (auto)</button><button data-v="frame">Frame lens width</button><button data-v="clip">Measuring clip</button></div>
+            <label class="fld" id="mCEfld" hidden>Clip bar to pupil (mm)<input type="number" id="mCE" min="10" max="40" step="0.5" value="22"></label>
             <label class="fld" id="mAfld" hidden>Lens width printed on temple (mm)<input type="number" id="mA" min="30" max="70" step="0.5" placeholder="e.g. 52"></label>
             <h4>As-worn values</h4>
             <div class="grid3">
@@ -131,6 +132,6 @@
 <div id="report" class="overlay" hidden><div class="sheet" id="reportBody"></div></div>
 <div id="toast"></div>
 
-<script type="module" src="js/main.js?v=4"></script>
+<script type="module" src="js/main.js?v=6"></script>
 </body>
 </html>
