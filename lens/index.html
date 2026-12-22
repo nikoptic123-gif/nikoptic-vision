@@ -180,7 +180,7 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--b3);touch-a
 .stage{grid-area:stage;position:relative;overflow:hidden;background:#cfcbd8;touch-action:none}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cap{position:absolute;bottom:14px;inset-inline:0;text-align:center;pointer-events:none}
-.cap span{background:rgba(255,255,255,.85);color:#191530;border-radius:999px;padding:4px 14px;font-size:14px;font-weight:500;direction:ltr;display:inline-block}
+.cap span{background:rgba(255,255,255,.85);color:#191530;border-radius:999px;padding:4px 14px;font-size:14px;font-weight:500;display:inline-block}
 .chipS{position:absolute;top:12px;inset-inline-start:12px;background:rgba(25,21,48,.72);color:#fff;border-radius:999px;padding:4px 12px;font-size:13px;pointer-events:none}
 .zl{position:absolute;transform:translate(-50%,-50%);background:#191530;color:#fff;font-size:12px;padding:2px 8px;border-radius:6px;pointer-events:none;direction:ltr}
 .mods{grid-area:mods;display:flex;gap:6px;overflow-x:auto;padding:8px max(12px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-bottom));border-top:1px solid var(--line);scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-x}
@@ -334,7 +334,7 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--b3);touch-a
 .kv2{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;margin-top:12px}.kv2 span{color:#6b6683}
 .card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:18px;color:#191530}
 .card h3{margin:0 0 4px;font-size:17px}.card p.m{margin:0 0 10px;color:#6b6683;font-size:13px}
-#ptChart{width:100%;height:260px;display:block}
+#ptChart{width:100%;height:260px;display:block;direction:ltr}
 .tbl{overflow-x:auto}
 .tbl table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}
 .tbl th,.tbl td{text-align:start;padding:10px 10px;border-bottom:1px solid #ece9f3;vertical-align:top}
@@ -440,7 +440,10 @@ function tr(t){const i=LI();if(i<0||!t)return t;const k=t.trim();if(!k)return t;
  if(!o){const m=k.match(/^(Category 3 reached at|Clear again \(per spec\) at) (.+)$/);if(m)o=I18N[m[1]][i]+' '+m[2]}
  return o?pre+o+suf:t}
 const ORIG=new WeakMap(),AO=new WeakMap(),TA=['title','aria-label','alt','placeholder'];
-function trNode(n){if(n.nodeType==3){const p=n.parentElement;if(!p||p.closest('script,style,svg defs'))return;const cur=n.nodeValue,last=n._t;let en=ORIG.get(n);if(en===undefined||cur!==last)en=cur;ORIG.set(n,en);const out=tr(en);n._t=out;if(cur!==out)n.nodeValue=out;return}
+/* numbers, units and Latin names keep their own direction inside Persian and Arabic text */
+const LRUN=/[+\-−±≈≥≤<>×~]*[A-Za-z0-9۰-۹٠-٩](?:[A-Za-z0-9۰-۹٠-٩.,:%٪×°\/+\-−–®™'’٫]|[ ][\/&][ ](?=[A-Za-z0-9])|[ ](?=[A-Za-z0-9+\-−%×°]))*/g;
+function iso(t){if(LANG=='en'||!t||/[\u2066-\u2069]/.test(t))return t;if(!/[\u0600-\u06ff]/.test(t.replace(/[۰-۹٠-٩٪٫،]/g,''))){const m=t.match(/^(\s*)([\s\S]*?)(\s*)$/);return m[2]&&/[^A-Za-z0-9 ]/.test(m[2])?m[1]+'\u2066'+m[2]+'\u2069'+m[3]:t}return t.replace(LRUN,m=>{const e=m.match(/[.,:]+$/),b=e?m.slice(0,-e[0].length):m;return /^[A-Za-z]+$|^[0-9۰-۹٠-٩]+$/.test(b)?m:'\u2066'+b+'\u2069'+(e?e[0]:'')})}
+function trNode(n){if(n.nodeType==3){const p=n.parentElement;if(!p||p.closest('script,style,svg defs'))return;const cur=n.nodeValue,last=n._t;let en=ORIG.get(n);if(en===undefined||cur!==last)en=cur;ORIG.set(n,en);const out=iso(tr(en));n._t=out;if(cur!==out)n.nodeValue=out;return}
  if(n.nodeType!=1)return;let a=AO.get(n);if(!a){a={};AO.set(n,a)}
  for(const k of TA){if(!n.hasAttribute(k))continue;const cur=n.getAttribute(k);if(a[k]===undefined||cur!==a['_'+k])a[k]=cur;const out=tr(a[k]);a['_'+k]=out;if(cur!==out)n.setAttribute(k,out)}
  const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let x;while(x=w.nextNode())if(x!==n)(x.nodeType==3?trNode(x):trAttrs(x))}
@@ -1074,7 +1077,7 @@ function ptRender(){
  pdone={};drawChart();ptUpdate();
 }
 function drawChart(){const svg=$('#ptChart'),W=svg.clientWidth||800,H=260,ml=40,mr=12,mt=12,mb=30,x=t=>ml+(W-ml-mr)*t/TOT,y=d=>mt+(H-mt-mb)*(1-d/100);
- const list=pm=='single'?[psel]:[0,1,2,3];let h=`<rect x="${x(0)}" y="${mt}" width="${x(OUT)-x(0)}" height="${H-mt-mb}" fill="#fff6d6"/><text x="${x(OUT/2)}" y="${mt+16}" text-anchor="middle" font-size="12" fill="#8a6d16">Outdoors</text><text x="${x(OUT+40)}" y="${mt+16}" font-size="12" fill="#6b6683">Back indoors</text>`;
+ const list=pm=='single'?[psel]:[0,1,2,3];let h=`<rect x="${x(0)}" y="${mt}" width="${x(OUT)-x(0)}" height="${H-mt-mb}" fill="#fff6d6"/><text x="${x(OUT/2)}" y="${mt+16}" text-anchor="middle" font-size="12" fill="#8a6d16">Outdoors</text><text x="${x(OUT+12)}" y="${mt+16}" font-size="12" fill="#6b6683">Back indoors</text>`;
  [0,25,50,75,100].forEach(d=>h+=`<line x1="${ml}" x2="${W-mr}" y1="${y(d)}" y2="${y(d)}" stroke="#ece9f3"/><text x="${ml-6}" y="${y(d)+4}" text-anchor="end" font-size="11" fill="#6b6683">${d}%</text>`);
  for(let t=0;t<=TOT;t+=60)h+=`<text x="${x(t)}" y="${H-10}" text-anchor="middle" font-size="11" fill="#6b6683">${t/60}:00</text>`;
  h+=`<line x1="${ml}" x2="${W-mr}" y1="${y(82)}" y2="${y(82)}" stroke="#191530" stroke-dasharray="4 4" opacity=".5"/>`;
