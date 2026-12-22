@@ -1,0 +1,102 @@
+// Order: prescription photo + voice + form, joined with the measurement and sent to Nikoptic.
+import { $, $$, state, camera, camError, videoToCanvas, fileToCanvas, esc, fmt, toast, on, emit, dialog, saveToCustomer, askCustomer, uid } from './core.js';
+import { parseSpeech, parsePrinted } from './rxparse.js';
+import { ORDER_API } from './config.js';
+
+const PROD = { 'EMAAR single vision': ['Version', 'Monopol', 'Multi', 'AI', 'VR'], 'RIVAL single vision': ['Power Remove', 'Remove'], 'EMAAR progressive': ['Fine', 'Better', 'Top', 'Max level', 'AI', 'VR', 'Office Pro'], 'RIVAL progressive': ['Normal', 'Grand', 'Pro'], 'RIVAL bifocal': ['S-28', 'Invisible'], 'EMAAR myopia control': ['Myotech 1', 'Myotech 2', 'Contrast', 'PRO', 'ZONES', 'PAL'] };
+const COAT = ['HC — Hard Coating', 'Natural Plus Carboniom', 'NANO — Anti-Reflective', 'LRC — Low Reflection', 'Anti-Glare Purple', 'NATURAL — Super Hydrophobic Plus', 'Night Vision', 'Dark Yellow'];
+const F = [['sph', 'SPH', .25], ['cyl', 'CYL', .25], ['ax', 'AX', 1], ['add', 'ADD', .25], ['pd', 'PD', .5], ['dia', 'DIA', 1], ['base', 'BASE', .5], ['fit', 'FIT', .5]];
+const root = $('#oForm'), stage = $('#oStage'), img = $('#oImg');
+let O = null, photo = null, view = { z: 1, x: 0, y: 0, rot: 0 }, rec = null, touched = {};
+const blank = () => ({ id: uid(), R: {}, L: {}, frame: {}, lens: { design: 'EMAAR single vision|Version', index: '1.60', coating: COAT[2], photo: 'Clear' }, note: '', ok: false });
+
+export function enter() { O ||= blank(); pull(); render(); }
+export function leave() { stopVoice(); }
+let cid = null;
+on('customer', () => { const id = state.customer?.id || null; if (id === cid) return; cid = id; O = null; photo = null; touched = {}; if ($('#v-order').classList.contains('on')) enter(); setPhoto(null); });
+function pull() { // take what was already measured or typed elsewhere
+  const x = state.rx; if (x) for (const k of ['R', 'L']) for (const f of ['sph', 'cyl', 'ax', 'add']) if (x[k]?.[f] != null) O[k][f] = x[k][f];
+  const m = state.measurement; if (m) { const r = v => Math.round(v * 10) / 10, set = (o, f, v) => { if (o[f] == null || o['_' + f]) { o[f] = v; o['_' + f] = 1; } };
+    set(O.R, 'pd', r(m.pdR)); set(O.L, 'pd', r(m.pdL)); set(O.R, 'fit', r(m.hR)); set(O.L, 'fit', r(m.hL)); set(O.R, 'dia', Math.ceil(m.mbsR / 5) * 5); set(O.L, 'dia', Math.ceil(m.mbsL / 5) * 5);
+    set(O.frame, 'hbox', r(m.A)); set(O.frame, 'vbox', r(m.B)); set(O.frame, 'dbl', r(m.DBL)); set(O.frame, 'ed', r(m.ED)); }
+}
+function push() { state.rx ||= { R: {}, L: {} }; for (const k of ['R', 'L']) for (const f of ['sph', 'cyl', 'ax', 'add', 'pd']) { if (f === 'pd') state.rx['pd' + k] = O[k].pd ?? null; else state.rx[k][f] = O[k][f] ?? null; } emit('rx'); }
+const sg = v => v == null || v === '' ? '' : (v > 0 ? '+' : '') + (+v).toFixed(2);
+
+/* ---------- form ---------- */
+function render() {
+  const cell = (k, [f, , st]) => { const v = O[k][f]; return `<td><input inputmode="decimal" data-e="${k}" data-f="${f}" class="${touched[k + f] || ''}" value="${v == null ? '' : ['sph', 'cyl', 'add'].includes(f) ? sg(v) : v}" aria-label="${k} ${f}"></td>`; };
+  const fr = [['hbox', 'H BOX'], ['vbox', 'V BOX'], ['dbl', 'DBL'], ['ed', 'ED']];
+  root.innerHTML = `<div class="otools"><button class="btn" id="oMic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/></svg><span>Say the prescription</span></button><div class="seg" id="oLang"><button data-l="fa-IR" class="${lang === 'fa-IR' ? 'on' : ''}">فارسی</button><button data-l="en-US" class="${lang === 'en-US' ? 'on' : ''}">EN</button></div></div>
+  <div id="oHeard" class="heard" hidden></div>
+  <div class="otw"><table class="ot"><thead><tr><th></th>${F.map(f => `<th>${f[1]}</th>`).join('')}</tr></thead><tbody>${['R', 'L'].map(k => `<tr><th>${k}</th>${F.map(f => cell(k, f)).join('')}</tr>`).join('')}</tbody></table></div>
+  <div id="oWarn"></div>
+  <div class="ofr">${fr.map(([f, l]) => `<label class="fld">${l}<input inputmode="decimal" data-fr="${f}" value="${O.frame[f] ?? ''}"></label>`).join('')}<label class="fld">Frame type<select data-fr="type">${['Full rim', 'Half rim', 'Rimless', 'Metal', 'Acetate'].map(t => `<option ${O.frame.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+  <h4>Lens</h4><div class="ole"><label class="fld">Design<select data-le="design">${Object.entries(PROD).map(([g, a]) => `<optgroup label="${g}">${a.map(d => `<option value="${g}|${d}" ${O.lens.design === g + '|' + d ? 'selected' : ''}>${g.split(' ')[0]} ${d}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    <label class="fld">Index<select data-le="index">${['1.50', '1.56', '1.60', '1.67', '1.74'].map(i => `<option ${O.lens.index === i ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
+    <label class="fld">Colour<select data-le="photo">${['Clear', 'Blue Control', 'Photochromic', 'Polarized', 'Tinted'].map(i => `<option ${O.lens.photo === i ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
+    <label class="fld">Coating<select data-le="coating">${COAT.map(i => `<option ${O.lens.coating === i ? 'selected' : ''}>${i}</option>`).join('')}</select></label></div>
+  <label class="fld">Notes<input type="text" id="oNote" value="${esc(O.note)}"></label>
+  <label class="chk"><input type="checkbox" id="oOk" ${O.ok ? 'checked' : ''}> I compared these numbers with the original prescription.</label>
+  <div class="row"><button class="btn" id="oSend">Send order to Nikoptic</button><button class="btn ghost" id="oSave">Save to customer</button><button class="btn ghost" id="oPrint">Print / PDF</button><button class="btn ghost" id="oClear">Clear</button></div>`;
+  warn();
+}
+root.addEventListener('input', e => { const i = e.target, d = i.dataset, num = () => { const s = i.value.replace(/[۰-۹]/g, c => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٫,/]/g, '.').replace(/[−–]/g, '-').trim(); const v = parseFloat(s); return isNaN(v) ? null : v; };
+  if (d.f) { O[d.e][d.f] = num(); delete O[d.e]['_' + d.f]; delete touched[d.e + d.f]; i.className = ''; unok(); push(); warn(); } else if (d.fr) O.frame[d.fr] = d.fr === 'type' ? i.value : num(); else if (d.le) O.lens[d.le] = i.value; else if (i.id === 'oNote') O.note = i.value; });
+root.addEventListener('focusout', e => { const d = e.target.dataset; if (d?.f && ['sph', 'cyl', 'add'].includes(d.f)) { let v = O[d.e][d.f]; if (v != null && Math.abs(v) >= 25 && v % 25 === 0) { v /= 100; O[d.e][d.f] = v; push(); warn(); } e.target.value = sg(v); } });
+root.addEventListener('change', e => { if (e.target.id === 'oOk') O.ok = e.target.checked; });
+root.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.l) { lang = b.dataset.l; try { localStorage.setItem('nik.vlang', lang); } catch { } stopVoice(); render(); } ({ oMic: voice, oSend: send, oSave: save, oPrint: print, oClear: () => { O = blank(); touched = {}; state.rx = null; setPhoto(null); render(); } })[b.id]?.(); });
+function unok() { O.ok = false; const c = $('#oOk'); if (c) c.checked = false; }
+function problems() { const w = []; for (const k of ['R', 'L']) { const e = O[k], n = k === 'R' ? 'Right' : 'Left'; if (e.sph == null) w.push(`${n}: SPH is empty.`); if (e.cyl && !e.ax) w.push(`${n}: CYL needs an axis.`); if (e.ax != null && (e.ax < 1 || e.ax > 180)) w.push(`${n}: axis must be 1–180.`); for (const f of ['sph', 'cyl', 'add']) if (e[f] != null && Math.abs(e[f] * 4 - Math.round(e[f] * 4)) > .001) w.push(`${n}: ${f.toUpperCase()} is not a 0.25 step.`); if (e.sph != null && Math.abs(e.sph) > 20 || e.cyl != null && Math.abs(e.cyl) > 8) w.push(`${n}: very high power, please check.`); if (e.pd == null) w.push(`${n}: PD is empty.`); else if (e.pd < 22 || e.pd > 40) w.push(`${n}: mono PD ${e.pd} looks wrong.`); }
+  if (/progressive|bifocal/.test(O.lens.design)) for (const k of ['R', 'L']) { if (!O[k].add) w.push(`${k}: ADD is needed for this design.`); if (!O[k].fit) w.push(`${k}: fitting height is needed for this design.`); }
+  if (O.R.sph && O.L.sph && O.R.sph * O.L.sph < 0) w.push('One eye is plus and the other minus. Please check the signs.'); return w; }
+function warn() { const e = $('#oWarn'), w = problems(); if (e) e.innerHTML = Object.keys(O.R).length + Object.keys(O.L).length && w.length ? `<ul class="owarn">${w.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''; }
+function apply(r, src) { let n = 0; for (const k of ['R', 'L']) for (const f of ['sph', 'cyl', 'ax', 'add', 'pd', 'fit']) if (r[k][f] != null) { O[k][f] = r[k][f]; delete O[k]['_' + f]; touched[k + f] = 'new'; n++; }
+  if (r.pd) { for (const k of ['R', 'L']) { O[k].pd = r.pd / 2; delete O[k]._pd; touched[k + 'pd'] = 'new'; } n++; } if (n) { unok(); push(); render(); } else if (src) toast(src); return n; }
+
+/* ---------- voice ---------- */
+let lang = 'fa-IR'; try { lang = localStorage.getItem('nik.vlang') || lang; } catch { }
+function voice() {
+  if (rec) return stopVoice(); const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return toast('Voice input works in Chrome or Edge. Please type the numbers.');
+  const base = JSON.stringify([O.R, O.L]); let done = ''; rec = new SR(); rec.lang = lang; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = e => { let live = ''; done = ''; for (const r of e.results) r.isFinal ? done += r[0].transcript + ' ' : live += r[0].transcript; [O.R, O.L] = JSON.parse(base); apply(parseSpeech(done + live)); micUI(done + live); };
+  rec.onerror = e => { const m = { 'not-allowed': 'Allow the microphone in the browser.', network: 'The browser\'s speech service is not reachable from this connection. Please type the numbers.', 'no-speech': 'Nothing was heard. Try again closer to the microphone.', 'language-not-supported': 'This language is not supported by the browser.' }[e.error]; if (m) toast(m); };
+  rec.onend = () => { rec = null; micUI(); }; try { rec.start(); micUI(''); } catch { rec = null; }
+}
+function stopVoice() { rec?.stop(); }
+function micUI(t) { const b = $('#oMic'), h = $('#oHeard'); if (!b) return; b.classList.toggle('rec', !!rec); $('span', b).textContent = rec ? 'Listening… tap to stop' : 'Say the prescription'; if (rec) { h.hidden = false; h.dir = 'auto'; h.innerHTML = t ? esc(t) : (lang === 'fa-IR' ? '<i dir="rtl">مثلاً: راست، اسفر منفی دو و نیم، سیلندر منفی نیم، محور ۸۵، چپ …، پی‌دی ۶۲</i>' : '<i>e.g. right sphere minus two fifty, cylinder minus half, axis 85, left …, PD 62</i>'); } else if (t === undefined && h && !h.textContent) h.hidden = true; }
+
+/* ---------- prescription photo ---------- */
+function setPhoto(url) { photo = url; view = { z: 1, x: 0, y: 0, rot: 0 }; $('#oEmpty').hidden = !!url; $('#oBar').hidden = !url; img.hidden = !url; if (url) img.src = url; else img.removeAttribute('src'); place(); }
+function place() { img.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.z}) rotate(${view.rot}deg)`; }
+const toUrl = c => { const k = Math.min(1, 1500 / Math.max(c.width, c.height)), o = document.createElement('canvas'); o.width = c.width * k; o.height = c.height * k; o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); return o.toDataURL('image/jpeg', .85); };
+$('#oFile').onchange = $('#oFile2').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) setPhoto(toUrl(await fileToCanvas(f, 2200))); };
+$('#oSnap').onclick = async () => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; try { await camera.attach(v); } catch (e) { return toast(camError(e)); }
+  const close = dialog(`<h3>Photograph the prescription</h3><div id="osB" style="aspect-ratio:4/3;background:#000;border-radius:12px;overflow:hidden"></div><div class="row"><button class="btn" id="osG">Capture</button><button class="btn ghost" id="osN">Cancel</button></div>`, el => { v.style.cssText = 'width:100%;height:100%;object-fit:contain'; el.querySelector('#osB').append(v); el.querySelector('#osN').onclick = () => { close(); camera.stop(); }; el.querySelector('#osG').onclick = () => { const c = videoToCanvas(v, 1920); close(); camera.stop(); setPhoto(toUrl(c)); }; }); };
+let dg = null; const pts = new Map();
+stage.addEventListener('pointerdown', e => { if (!photo || e.target.closest('button,label')) return; pts.set(e.pointerId, [e.clientX, e.clientY]); stage.setPointerCapture(e.pointerId); dg = null; });
+stage.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const p = pts.get(e.pointerId); if (pts.size === 1) { view.x += e.clientX - p[0]; view.y += e.clientY - p[1]; } pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()], D = Math.hypot(a[0] - b[0], a[1] - b[1]); if (dg) view.z = Math.min(8, Math.max(.6, view.z * D / dg)); dg = D; } place(); });
+const pu = e => { pts.delete(e.pointerId); dg = null; }; stage.addEventListener('pointerup', pu); stage.addEventListener('pointercancel', pu);
+stage.addEventListener('wheel', e => { if (!photo) return; e.preventDefault(); view.z = Math.min(8, Math.max(.6, view.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); place(); }, { passive: false });
+$('#oIn').onclick = () => { view.z = Math.min(8, view.z * 1.3); place(); }; $('#oOut').onclick = () => { view.z = Math.max(.6, view.z / 1.3); place(); }; $('#oRot').onclick = () => { view.rot = (view.rot + 90) % 360; place(); };
+$('#oRead').onclick = async () => { const b = $('#oRead'); b.disabled = true; b.textContent = 'Reading…';
+  try { const T = await import('../lib/ocr/tesseract.esm.min.js'), at = p => new URL('../lib/ocr/' + p, import.meta.url).href, w = await (T.createWorker || T.default.createWorker)('eng', 1, { workerPath: at('worker.min.js'), corePath: at('core.js'), langPath: at('').replace(/\/$/, ''), workerBlobURL: false });
+    await w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' }); const im = new Image(); im.src = photo; await im.decode(); const c = document.createElement('canvas'), sw = view.rot % 180, k = Math.max(1, 1600 / im.width); c.width = (sw ? im.height : im.width) * k; c.height = (sw ? im.width : im.height) * k; const g = c.getContext('2d'); g.filter = 'grayscale(1) contrast(1.35)'; g.translate(c.width / 2, c.height / 2); g.rotate(view.rot * Math.PI / 180); g.scale(k, k); g.drawImage(im, -im.width / 2, -im.height / 2);
+    const { data } = await w.recognize(c); await w.terminate(); window.__ocr = data.text; const n = apply(parsePrinted(data.text)); toast(n ? 'Read from the photo. Please check every number.' : 'No printed numbers found. For handwriting, say or type the numbers.'); }
+  catch (e) { console.error(e); toast('The text reader could not start.'); } b.disabled = false; b.textContent = 'Read printed text'; };
+
+/* ---------- save, print, send ---------- */
+const clean = o => Object.fromEntries(Object.entries(o).filter(([k, v]) => k[0] !== '_' && v != null && v !== ''));
+function build() { const [g, d] = O.lens.design.split('|'); return { id: O.id, created: O.created ||= new Date().toISOString(), status: O.status || 'draft', customer: { name: state.customer?.name || '', phone: state.customer?.phone || '' }, R: clean(O.R), L: clean(O.L), frame: { type: 'Full rim', ...clean(O.frame) }, lens: { brand: g.split(' ')[0], family: g, design: d, index: O.lens.index, colour: O.lens.photo, coating: O.lens.coating }, note: O.note }; }
+async function save(quiet) { const o = build(); if (!await saveToCustomer({ rx: { R: o.R, L: o.L }, rxPhoto: photo, order: o })) return false; if (quiet !== true) toast('Saved to ' + state.customer.name); return o; }
+async function send() { const w = problems(); if (w.length) return toast(w[0]); if (!O.ok) return toast('First confirm that you compared the numbers with the prescription.'); if (!state.customer && !await keep(askCustomer)) return;
+  O.status = 'ready'; let o = await save(true); if (!o) return; if (!ORDER_API) return dialog(`<h3>Order saved</h3><p>The order is saved for ${esc(state.customer.name)} and marked <b>ready to send</b>.</p><p class="muted">The connection to nikoptic.com is not set up yet. Until then, print it or save it as PDF for the Rx team.</p><div class="row"><button class="btn" id="x1">Print / PDF</button><button class="btn ghost" id="x2">Close</button></div>`, (el, c) => { el.querySelector('#x1').onclick = () => { c(); print(); }; el.querySelector('#x2').onclick = c; });
+  try { const r = await fetch(ORDER_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...o, photo }) }); if (!r.ok) throw new Error(r.status); O.status = 'sent'; await save(true); toast('Order sent to Nikoptic'); } catch (e) { toast('Not sent. The order is saved, please try again.'); } }
+async function keep(fn) { const k = O, p = photo, t = touched, m = state.measurement, x = state.rx, ph = state.photo, c = await fn(); if (c) { O = k; touched = t; state.measurement = m; state.rx = x; state.photo = ph; setPhoto(p); render(); } return c; }
+function print() { const o = build(), v = (k, f) => { const q = o[k][f]; return q == null ? '–' : ['sph', 'cyl', 'add'].includes(f) ? sg(q) : q; };
+  $('#reportBody').innerHTML = `<div class="rep-head"><div><h2>Lens order</h2><div class="muted">${esc(o.customer.name || 'Walk-in customer')}${o.customer.phone ? ' · ' + esc(o.customer.phone) : ''}</div></div><div style="text-align:right"><img src="img/emaar.svg" alt="EMAAR" style="height:34px;width:auto;display:block;margin-left:auto"><div class="muted">${new Date(o.created).toLocaleDateString()} · ${o.id.slice(-6).toUpperCase()}</div></div></div>
+    <table class="rt" style="margin-top:18px"><thead><tr><th></th>${F.map(f => `<th>${f[1]}</th>`).join('')}</tr></thead><tbody>${['R', 'L'].map(k => `<tr><td><b>${k}</b></td>${F.map(f => `<td>${v(k, f[0])}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <table class="rt" style="margin-top:14px"><thead><tr><th>H BOX</th><th>V BOX</th><th>DBL</th><th>ED</th><th>Frame</th></tr></thead><tbody><tr>${['hbox', 'vbox', 'dbl', 'ed'].map(f => `<td>${o.frame[f] ?? '–'}</td>`).join('')}<td>${esc(o.frame.type)}</td></tr></tbody></table>
+    <div class="kv" style="margin-top:16px;font-size:15px"><span>Design</span><b>${esc(o.lens.family)} · ${esc(o.lens.design)}</b><span>Index</span><b>${o.lens.index}</b><span>Colour</span><b>${esc(o.lens.colour)}</b><span>Coating</span><b>${esc(o.lens.coating)}</b>${o.note ? `<span>Notes</span><b>${esc(o.note)}</b>` : ''}</div>
+    ${photo ? `<img src="${photo}" alt="Original prescription" style="max-width:100%;max-height:420px;display:block;margin:18px auto 0;border-radius:10px">` : ''}<div class="row noprint"><button class="btn" id="pP">Print / PDF</button><button class="btn ghost" id="pC">Close</button></div>`;
+  $('#report').hidden = false; $('#pP').onclick = () => window.print(); $('#pC').onclick = () => $('#report').hidden = true; }

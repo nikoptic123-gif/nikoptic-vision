@@ -1,9 +1,11 @@
 import { $, $$, state, camera, camError, dialog, toast, askCustomer, setCustomer, on, esc } from './core.js';
-import * as measure from './measure.js?v=7';
-import * as studio from './studio.js?v=7';
-import * as records from './records.js';
+import * as measure from './measure.js?v=8';
+import * as studio from './studio.js?v=8';
+import * as records from './records.js?v=8';
+import * as frame from './frame3d.js?v=8';
+import * as order from './rx.js?v=8';
 
-const VIEWS = { home: { t: 'Welcome' }, measure: { t: 'Measure', m: measure }, studio: { t: 'Lens Studio', m: studio }, records: { t: 'Customers', m: records } };
+const VIEWS = { home: { t: 'Welcome' }, measure: { t: 'Measure', m: measure }, studio: { t: 'Lens Studio', m: studio }, frame: { t: 'Frame 3D', m: frame }, order: { t: 'Order', m: order }, records: { t: 'Customers', m: records } };
 let cur = 'home';
 
 function go(v) {
@@ -15,7 +17,7 @@ function go(v) {
   $('#viewTitle').textContent = VIEWS[v].t;
   if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
   // release the camera on screens that don't use it
-  if (v === 'home' || v === 'records') camera.stop();
+  if (v === 'home' || v === 'records' || v === 'order' || v === 'frame') camera.stop();
   requestAnimationFrame(() => VIEWS[v].m?.enter?.());
 }
 $$('#rail [data-view]').forEach(b => b.onclick = () => go(b.dataset.view));

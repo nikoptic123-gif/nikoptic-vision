@@ -9,7 +9,7 @@ export const bus = new EventTarget();
 export const emit = (n, d) => bus.dispatchEvent(new CustomEvent(n, { detail: d }));
 export const on = (n, f) => bus.addEventListener(n, e => f(e.detail));
 
-export const state = { customer: null, photo: null, measurement: null, view: 'home' };
+export const state = { customer: null, photo: null, measurement: null, rx: null, frame: null, view: 'home' };
 
 export function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('on');
@@ -184,6 +184,8 @@ export async function saveToCustomer(patch) {
   let s = c.sessions.find(x => x.id === state.sessionId);
   if (!s) { s = { id: state.sessionId = uid(), date: new Date().toISOString(), tryons: [] }; c.sessions.unshift(s); }
   if (patch.measurement) { s.measurement = patch.measurement; s.photo = patch.photo; }
+  if (patch.rx) { s.rx = patch.rx; if (patch.rxPhoto) s.rxPhoto = patch.rxPhoto; }
+  if (patch.order) { s.orders = (s.orders || []).filter(o => o.id !== patch.order.id); s.orders.unshift(patch.order); }
   if (patch.tryon) s.tryons.push(patch.tryon);
   await store.put(c); state.customer = c; emit('customer', c);
   return true;
@@ -214,7 +216,7 @@ export function askCustomer() {
   });
 }
 export function setCustomer(c) {
-  state.customer = c; state.sessionId = null; state.photo = null; state.measurement = null;
+  state.customer = c; state.sessionId = null; state.photo = null; state.measurement = null; state.rx = null; state.frame = null;
   const chip = $('#custChip');
   chip.textContent = c ? c.name : '+ Start customer session'; chip.classList.toggle('on', !!c);
   emit('customer', c);
