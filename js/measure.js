@@ -374,7 +374,7 @@ export function reportHTML(m, img, cust) {
   const d = new Date(m.date);
   const row = (k, r, l) => `<tr><td>${k}</td><td>${r}</td><td>${l}</td></tr>`;
   return `<div class="rep-head"><div><h2>Centration report</h2><div class="muted">${esc(cust?.name || 'Walk-in customer')}${cust?.phone ? ' · ' + esc(cust.phone) : ''}</div></div>
-    <div style="text-align:right"><img src="img/wordmark.png" alt="Nikoptic" style="height:16px;width:auto;display:block;margin-left:auto"><div class="muted">${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div></div></div>
+    <div style="text-align:right"><img src="img/emaar.svg" alt="EMAAR" style="height:34px;width:auto;display:block;margin-left:auto"><div class="muted">${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div></div></div>
     <div class="rep-grid"><img src="${img}" alt="Customer with measurement marks">${frameDiagram(m)}</div>
     <table class="rt" style="margin-top:16px"><thead><tr><th>Measurement (mm)</th><th>Right (OD)</th><th>Left (OS)</th></tr></thead><tbody>
     ${row('Mono PD (far)', fmt(m.pdR), fmt(m.pdL))}${row('Mono PD (near, 40 cm)', fmt(m.npdR), fmt(m.npdL))}

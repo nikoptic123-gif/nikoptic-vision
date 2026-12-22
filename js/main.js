@@ -1,6 +1,6 @@
 import { $, $$, state, camera, camError, dialog, toast, askCustomer, setCustomer, on, esc } from './core.js';
-import * as measure from './measure.js?v=6';
-import * as studio from './studio.js?v=6';
+import * as measure from './measure.js?v=7';
+import * as studio from './studio.js?v=7';
 import * as records from './records.js';
 
 const VIEWS = { home: { t: 'Welcome' }, measure: { t: 'Measure', m: measure }, studio: { t: 'Lens Studio', m: studio }, records: { t: 'Customers', m: records } };
