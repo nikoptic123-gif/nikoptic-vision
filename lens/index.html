@@ -53,6 +53,10 @@ html[dir=rtl] #rail{left:auto;right:0}
 html[dir=rtl] body{padding-left:0;padding-right:var(--rw)}
 html[dir=rtl] #view,html[dir=rtl] #pt,html[dir=rtl] #my,html[dir=rtl] #th{left:0!important;right:var(--rw)!important}
 html[dir=rtl] input[type=range]{direction:ltr}
+#rail{overflow-y:auto;scrollbar-width:none}#rail::-webkit-scrollbar{display:none}
+@media(min-width:701px) and (max-height:760px){#rail button,#rail a{min-height:54px;padding:6px 2px;gap:2px}#rail .brand{margin-bottom:4px}}
+html[dir=rtl] .tile small,html[dir=rtl] #rail span,html[dir=rtl] .mods button,html[dir=rtl] .lb,html[dir=rtl] .chip{letter-spacing:0;word-spacing:0}
+html[dir=rtl] .lb{unicode-bidi:plaintext;text-align:right}
 html[dir=rtl] .hero h1{line-height:1.3}
 @media(max-width:700px){#langB{display:none!important}.lang button{padding:4px 8px;font-size:12px}.hbar h1{display:none}.lang{margin-inline:0 auto}}
 @media(max-width:700px){
@@ -60,7 +64,10 @@ html[dir=rtl] .hero h1{line-height:1.3}
  #rail{top:auto;right:0;width:auto;height:var(--rb);flex-direction:row;padding:4px 6px calc(4px + env(safe-area-inset-bottom));gap:2px;justify-content:space-around}
  #rail .brand,#rail .grow{display:none}
  #rail button,#rail a{min-height:54px;padding:4px 2px;font-size:10.5px;flex:1}
- #rail svg{width:23px;height:23px}
+ #rail svg{width:22px;height:22px}
+ #rail,html[dir=rtl] #rail{left:0;right:0;overflow:hidden}
+ #rail button,#rail a{min-width:0;padding:4px 0;justify-content:flex-start;gap:3px}
+ html[dir=rtl] #rail button,html[dir=rtl] #rail a{font-size:9.5px;line-height:1.35}
  body{padding-bottom:var(--rb)}
  #toast{bottom:calc(var(--rb) + 16px)!important}
 }
@@ -231,7 +238,9 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--b3);touch-a
   <div class="vtop"><h2>Lens Thickness</h2></div>
   <div class="thb">
     <p class="thp">Same prescription in four lens indices. Higher index = thinner and lighter lens.</p>
+    <div class="thctl"><div class="thg"><span>Show lenses</span><div class="chips" id="thS"></div></div><div class="thg"><span>View</span><div class="chips" id="thV"><button class="chip" data-v="auto">Auto rotate</button><button class="chip" data-v="3d">3D</button><button class="chip" data-v="front">Front view</button><button class="chip" data-v="side">Side view</button><button class="chip" data-v="back">Back view</button></div></div></div>
     <div class="throw" id="thRow"></div>
+    <p class="thp small">Drag a lens to turn it and see it from any angle.</p>
     <div class="thbar"><span class="thv" id="thVal"></span><input type="range" id="thR" min="-8" max="6" step="0.25" value="-4" aria-label="Power"><div class="thticks"><span>-8</span><span>-6</span><span>-4</span><span>-2</span><span>0</span><span>+2</span><span>+4</span><span>+6</span></div></div>
     <p class="thp small">60 mm lens. Thickness is drawn 1.5× for clarity. Typical values; the real lens depends on frame size, PD and base curve.</p>
   </div>
@@ -241,19 +250,20 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--b3);touch-a
 #th .vtop{background:var(--bg);min-height:64px}#th .vtop h2{margin:0 8px;font-size:20px}
 .thb{flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:14px 16px 24px}
 .thp{margin:4px 0 6px;color:#2c3a55;text-align:center}.thp.small{font-size:12.5px;opacity:.8;max-width:620px}
-.throw{display:grid;grid-template-columns:repeat(4,minmax(0,230px));gap:8px;width:100%;justify-content:center}
-.thc{display:flex;flex-direction:column;align-items:center}
-.thc svg{width:100%;max-width:230px;height:auto}
-.thc canvas.th3{display:none;width:100%;max-width:230px;aspect-ratio:230/300;border-radius:18px}
+.throw{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,var(--w,270px)));gap:4px 14px;width:100%;justify-content:center}
+.throw.n1{--n:1;--w:min(480px,50vh)}.throw.n2{--n:2;--w:min(400px,46vh)}.throw.n3{--n:3;--w:330px}
+.thctl{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:center;margin:4px 0 14px}.thg{display:flex;align-items:center;gap:10px}.thg>span{font-size:13.5px;color:#43506b;white-space:nowrap}
+.thc{display:flex;flex-direction:column;align-items:center;min-width:0}
+.thc svg{width:100%;max-width:200px;height:auto}.thc canvas.th3{display:none;width:100%;aspect-ratio:1/.94}
 .is3d .thc svg{display:none}.is3d .thc canvas.th3{display:block}
-#th{background:linear-gradient(#dfe6f0,#c3cfe0 55%,#aebdd3)}
-.thl{background:#f4f7fb;border:1px solid #c8d3e3;border-radius:10px;padding:3px 14px;font-weight:700;color:#1d1640;margin-bottom:-6px}
-.thn{text-align:center;color:#1d1640;margin-top:-4px}.thn b{display:block;font-size:20px}.thn small{color:#43506b}.thn em{display:inline-block;margin-inline-start:6px;font-style:normal;font-weight:700;color:#fff;background:var(--grad);border-radius:99px;padding:1px 8px;font-size:12px}
-.thbar{background:#f4f7fbee;border-radius:16px;padding:12px 20px 8px;width:min(620px,100%);margin-top:14px;box-shadow:0 6px 20px #1d164022;text-align:center}
-.thv{font-weight:800;font-size:20px;color:#1d1640}
+#th{background:linear-gradient(#fbfbfd,#f1f2f6 60%,#e9ebf1)}
+.thl{background:#fff;border:1px solid #d9dce6;border-radius:99px;padding:3px 16px;font-weight:700;color:#1d1640;direction:ltr}
+.thn{text-align:center;color:#1d1640}.thn b{display:block;font-size:20px;direction:ltr}.n1 .thn b,.n2 .thn b{font-size:26px}.thn small{color:#43506b}.thn em{display:inline-block;direction:ltr;margin:0 6px;font-style:normal;font-weight:700;color:#fff;background:var(--grad);border-radius:99px;padding:1px 8px;font-size:12px}
+.thbar{background:#ffffffee;border-radius:16px;padding:12px 20px 8px;width:min(620px,100%);margin-top:14px;box-shadow:0 6px 20px #1d164022;text-align:center}
+.thv{display:inline-block;direction:ltr;font-weight:800;font-size:20px;color:#1d1640}
 .thbar input{width:100%;accent-color:#952292;direction:ltr}
 .thticks{display:flex;justify-content:space-between;font-size:11.5px;color:#43506b;direction:ltr}
-@media(max-width:700px){.throw{grid-template-columns:repeat(2,minmax(0,200px))}}
+@media(max-width:900px){.throw,.throw.n3{--n:2;--w:240px}.throw.n2{--w:300px}.throw.n1{--n:1;--w:340px}}@media(max-width:700px){.thctl{width:100%;gap:8px}.thg{width:100%;flex-direction:column;align-items:flex-start;gap:4px}.thg .chips{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none}.thg .chip{flex:none;min-height:40px;padding:6px 13px}}
 </style>
 <section id="my" hidden>
   <div class="vtop"><h2>Myopia Control</h2></div>
@@ -419,7 +429,7 @@ const I18N={
 "In the same light, cold usually makes a lens darker and slower to clear. Colour, material, coating and UV intensity also matter. The models were not all tested in one shared trial.":["در نور یکسان، سرما معمولاً لنز را تیره‌تر و روشن شدنش را کندتر می‌کند. رنگ، جنس، پوشش و شدت UV هم اثر دارند. همه‌ی مدل‌ها در یک آزمایش مشترک تست نشده‌اند.","في الضوء نفسه، يجعل البرد العدسة عادةً أغمق وأبطأ في الصفاء. اللون والمادة والطلاء وشدة الأشعة تؤثر أيضاً. لم تُختبر كل الطرازات في تجربة واحدة."],
 "* In-mass darkening time is not reported by the manufacturer; the animation uses a typical value.":["* زمان تیره شدن این‌مس را سازنده اعلام نکرده؛ انیمیشن از یک مقدار معمول استفاده می‌کند.","* زمن تغميق عدسات الكتلة لم تُعلنه الشركة؛ تستخدم الحركة قيمة نموذجية."],
 "Category 3 reached at":["رسیدن به کتگوری ۳ در","بلوغ الفئة ٣ عند"],"Clear again (per spec) at":["روشن شدن دوباره (طبق مشخصات) در","العودة للصفاء (حسب المواصفات) عند"],"active":["فعال","نشطة"],"polarized":["پلاریزه","مستقطبة"],
-"Lens Thickness":["ضخامت لنز","سماكة العدسة"],"Thickness":["ضخامت","السماكة"],"Compare 1.50, 1.61, 1.67 and 1.74 side by side":["مقایسه‌ی ۱.۵۰، ۱.۶۱، ۱.۶۷ و ۱.۷۴ کنار هم","مقارنة 1.50 و1.61 و1.67 و1.74 جنباً إلى جنب"],"Same prescription in four lens indices. Higher index = thinner and lighter lens.":["یک نمره در چهار ضریب شکست. ضریب بالاتر = لنز نازک‌تر و سبک‌تر.","الوصفة نفسها بأربعة معاملات انكسار. معامل أعلى = عدسة أرق وأخف."],"60 mm lens. Thickness is drawn 1.5× for clarity. Typical values; the real lens depends on frame size, PD and base curve.":["لنز ۶۰ میلی‌متری. ضخامت برای وضوح ۱.۵ برابر کشیده شده. اعداد معمولی‌اند؛ لنز واقعی به اندازه‌ی فریم، PD و بیس بستگی دارد.","عدسة 60 مم. السماكة مرسومة 1.5× للوضوح. القيم نموذجية؛ العدسة الفعلية تعتمد على مقاس الإطار والمسافة الحدقية والانحناء."],"Edge thickness":["ضخامت لبه","سماكة الحافة"],"Centre thickness":["ضخامت مرکز","سماكة المركز"],"Medical Filter":["مدیکال فیلتر","فلتر طبي"],"Myopia Control":["کنترل مایوپیا","التحكم بقصر النظر"],"Myopia":["مایوپیا","قصر النظر"],"EMAAR myopia lenses, clinical protocol and fitting":["لنزهای مایوپیای EMAAR، پروتکل بالینی و فیتینگ","عدسات EMAAR لقصر النظر، البروتوكول السريري والتركيب"],"Surface Protection":["محافظت سطحی","حماية السطح"],"Anti-Reflective Technologies":["فناوری‌های ضدبازتاب","تقنيات مضادة للانعكاس"],"Advanced Surface Treatments":["فناوری‌های پیشرفته‌ی اصلاح سطح","معالجات سطحية متقدمة"],"Low-Light Optical Solutions":["راهکارهای اپتیکی شرایط کم‌نور","حلول بصرية للإضاءة المنخفضة"],"Selective Spectral Filters":["فیلترهای انتخابی طیف نور","مرشحات طيفية انتقائية"]
+"Fish pond":["برکه‌ی ماهی","بركة الأسماك"],"Show lenses":["نمایش عدسی‌ها","عرض العدسات"],"View":["زاویه‌ی دید","زاوية العرض"],"All":["همه","الكل"],"Auto rotate":["چرخش خودکار","دوران تلقائي"],"3D":["سه‌بعدی","ثلاثي الأبعاد"],"Front view":["روبه‌رو","أمام"],"Side view":["از پهلو","جانب"],"Back view":["پشت","خلف"],"Drag a lens to turn it and see it from any angle.":["عدسی را با انگشت یا موس بچرخانید تا از هر زاویه‌ای دیده شود.","اسحب العدسة لتدويرها ورؤيتها من أي زاوية."],"Lens Thickness":["ضخامت لنز","سماكة العدسة"],"Thickness":["ضخامت","السماكة"],"Compare 1.50, 1.61, 1.67 and 1.74 side by side":["مقایسه‌ی ۱.۵۰، ۱.۶۱، ۱.۶۷ و ۱.۷۴ کنار هم","مقارنة 1.50 و1.61 و1.67 و1.74 جنباً إلى جنب"],"Same prescription in four lens indices. Higher index = thinner and lighter lens.":["یک نمره در چهار ضریب شکست. ضریب بالاتر = لنز نازک‌تر و سبک‌تر.","الوصفة نفسها بأربعة معاملات انكسار. معامل أعلى = عدسة أرق وأخف."],"60 mm lens. Thickness is drawn 1.5× for clarity. Typical values; the real lens depends on frame size, PD and base curve.":["لنز ۶۰ میلی‌متری. ضخامت برای وضوح ۱.۵ برابر کشیده شده. اعداد معمولی‌اند؛ لنز واقعی به اندازه‌ی فریم، PD و بیس بستگی دارد.","عدسة 60 مم. السماكة مرسومة 1.5× للوضوح. القيم نموذجية؛ العدسة الفعلية تعتمد على مقاس الإطار والمسافة الحدقية والانحناء."],"Edge thickness":["ضخامت لبه","سماكة الحافة"],"Centre thickness":["ضخامت مرکز","سماكة المركز"],"Medical Filter":["مدیکال فیلتر","فلتر طبي"],"Myopia Control":["کنترل مایوپیا","التحكم بقصر النظر"],"Myopia":["مایوپیا","قصر النظر"],"EMAAR myopia lenses, clinical protocol and fitting":["لنزهای مایوپیای EMAAR، پروتکل بالینی و فیتینگ","عدسات EMAAR لقصر النظر، البروتوكول السريري والتركيب"],"Surface Protection":["محافظت سطحی","حماية السطح"],"Anti-Reflective Technologies":["فناوری‌های ضدبازتاب","تقنيات مضادة للانعكاس"],"Advanced Surface Treatments":["فناوری‌های پیشرفته‌ی اصلاح سطح","معالجات سطحية متقدمة"],"Low-Light Optical Solutions":["راهکارهای اپتیکی شرایط کم‌نور","حلول بصرية للإضاءة المنخفضة"],"Selective Spectral Filters":["فیلترهای انتخابی طیف نور","مرشحات طيفية انتقائية"]
 };
 const LANGS=[['en','EN','English'],['fa','فا','فارسی'],['ar','ع','العربية']];
 let LANG=(()=>{try{return localStorage.getItem('nikLang')||'en'}catch(e){return 'en'}})();
@@ -619,56 +629,43 @@ function thSVG(P,n,ct0,lab){const g=thGeo(P,n,ct0),k=4.6,kx=4.6*1.5,cx=118,cy=15
  <path d="${face}" fill="url(#tf${lab})" stroke="#ffffffaa" stroke-width="1"/>
  <path d="${fr}${bk}Z" fill="url(#tg${lab})" stroke="#5d7fb3" stroke-width="1.2" stroke-linejoin="round"/>
  <path d="${fr}" fill="none" stroke="#fff" stroke-width="2" stroke-opacity=".85"/></svg>`}
-function thRender(){th3dRender().then(ok=>{if(ok)$('#thRow').classList.add('is3d')});const P=thP,base=thGeo(P,1.5,2).ct,bE=thGeo(P,1.5,2).et,mx=P<0?bE:base;
+function thRender(){setTimeout(()=>th3dRender().then(ok=>{if(ok)$('#thRow').classList.add('is3d')}));const P=thP,base=thGeo(P,1.5,2).ct,bE=thGeo(P,1.5,2).et,mx=P<0?bE:base;
  $('#thVal').textContent=(P>0?'+':'')+P.toFixed(2)+' D';
- $('#thRow').innerHTML=THI.map(([n,l,ct])=>{const g=thGeo(P,n,ct),m=P<0?g.et:g.ct,pc=Math.round((1-m/mx)*100);
-  return `<div class="thc"><span class="thl">${l}</span>${thSVG(P,n,ct,l.replace('.',''))}<canvas class="th3" aria-hidden="true"></canvas><div class="thn"><b>${(P<0?g.et:g.ct).toFixed(1)} mm</b><small>${P<0?'Edge thickness':'Centre thickness'}</small>${pc>0?`<em>−${pc}%</em>`:''}</div></div>`}).join('')}
+ $('#thS').innerHTML=`<button class="chip${thSel.length==4?' on':''}" data-i="-1">All</button>`+THI.map((x,i)=>`<button class="chip${thSel.length<4&&thSel.includes(i)?' on':''}" data-i="${i}" aria-pressed="${thSel.includes(i)}">${x[1]}</button>`).join('');
+ $('#thRow').className='throw n'+thSel.length+(T3.turn?' is3d':'');
+ $('#thRow').innerHTML=thSel.map(ix=>{const [n,l,ct]=THI[ix];const g=thGeo(P,n,ct),m=P<0?g.et:g.ct,pc=Math.round((1-m/mx)*100);
+  return `<div class="thc"><span class="thl">${l}</span>${thSVG(P,n,ct,l.replace('.',''))}<canvas class="th3" data-i="${ix}" role="img" aria-label="${l}"></canvas><div class="thn"><b>${(P<0?g.et:g.ct).toFixed(1)} mm</b><small>${P<0?'Edge thickness':'Centre thickness'}</small>${pc>0?`<em>−${pc}%</em>`:''}</div></div>`}).join('')}
 
-/* ---------- real 3D lenses for the thickness page (three.js from the Vision Center lib) ---------- */
-const T3={on:false,ready:null,raf:0,cvs:[],meshes:[],key:''};
+/* ---------- 3D glass lenses for the thickness page (shared module: vision center lib/lens3d.js) ---------- */
+const T3={ready:null,raf:0,cvs:[],meshes:[],key:'',turn:null};let thSel=[0,1,2,3];
 function th3dInit(){if(T3.ready)return T3.ready;T3.ready=(async()=>{
- const THREE=await import('../lib/three.module.js'),{RoomEnvironment}=await import('../lib/RoomEnvironment.js');
- const r=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;
- r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
- const sc=new THREE.Scene();sc.background=new THREE.Color('#c3cfe0');
- sc.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;
- const cam=new THREE.PerspectiveCamera(30,230/300,1,2000);cam.position.set(0,34,240);cam.lookAt(0,12,0);
- const key=new THREE.DirectionalLight(0xffffff,1.5);key.position.set(-60,160,90);key.castShadow=true;key.shadow.mapSize.set(1024,1024);
- Object.assign(key.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:10,far:400});key.shadow.radius=8;
- const rim=new THREE.DirectionalLight(0xe8efff,1.2);rim.position.set(90,60,-120);sc.add(key,rim,new THREE.HemisphereLight(0xf2f6ff,0x7d8fab,.6));
- const fl=new THREE.Mesh(new THREE.PlaneGeometry(800,800),new THREE.ShadowMaterial({opacity:.18}));fl.rotation.x=-Math.PI/2;fl.position.y=-26;fl.receiveShadow=true;sc.add(fl);
- const pm=new THREE.MeshPhysicalMaterial({color:'#e6ecf5',roughness:.25,clearcoat:.7}),rm=new THREE.MeshStandardMaterial({color:'#8496b5',roughness:.4});
- [[34,36,7,-22.5,pm],[31,32,3,-17.5,rm],[30,31,5,-13.5,pm]].forEach(([a,b,h,y,m])=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,96),m);c.position.y=y;c.castShadow=c.receiveShadow=true;sc.add(c)});
- const grp=new THREE.Group();sc.add(grp);
- Object.assign(T3,{THREE,r,sc,cam,grp});return T3})();return T3.ready}
-function th3dMesh(P,n,ct0){const{THREE}=T3,g=thGeo(P,n,ct0),F1=P<0?Math.max(.5,4+P*.25):Math.min(10,4+P*.6),F2=P-F1,R1=(n-1)*1000/F1,R2=F2===0?1e9:(n-1)*1000/F2;
+ const THREE=await import('../lib/three.module.js'),L=await import('../lib/lens3d.js');
+ const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setClearColor(0,0);r.outputColorSpace=THREE.LinearSRGBColorSpace;
+ const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(24,1,1,2000);cam.position.set(0,6,190);cam.lookAt(0,-3,0);
+ const sh=L.makeShadow(THREE);sc.add(sh);const grp=new THREE.Group();sc.add(grp);
+ Object.assign(T3,{THREE,L,r,sc,cam,grp,sh,turn:new L.Turn(THREE,thBar)});return T3})();return T3.ready}
+function th3dMesh(P,n,ct0){const g=thGeo(P,n,ct0),F1=P<0?Math.max(.5,4+P*.25):Math.min(10,4+P*.6),F2=P-F1,R1=(n-1)*1000/F1,R2=F2===0?1e9:(n-1)*1000/F2;
  const s=(R,y)=>R>0?R-Math.sqrt(Math.max(0,R*R-y*y)):-(-R-Math.sqrt(Math.max(0,R*R-y*y)));
- const raw=y=>s(-R2,y)-s(R1,y),t0=g.ct-raw(0),EX=1.5;
- const W=30,H=24.5,ex=3.2,NA=120,NR=20,rho=th=>1/Math.pow(Math.pow(Math.abs(Math.cos(th))/W,ex)+Math.pow(Math.abs(Math.sin(th))/H,ex),1/ex);
- const zf=r=>-s(R1,r),zb=r=>zf(r)-(raw(r)+t0)*EX;const pos=[],idx=[],ring=[];const add=(x,y,z)=>{pos.push(x,y,z);return pos.length/3-1};
- for(const face of[0,1]){const c0=add(0,0,face?zb(0):zf(0)),rows=[];
-  for(let i=1;i<=NR;i++){const row=[];for(let j=0;j<NA;j++){const th=j/NA*Math.PI*2,r=Math.min(rho(th),30)*i/NR;row.push(add(r*Math.cos(th),r*Math.sin(th),face?zb(r):zf(r)))}rows.push(row)}
-  for(let j=0;j<NA;j++){const k=(j+1)%NA;face?idx.push(c0,rows[0][k],rows[0][j]):idx.push(c0,rows[0][j],rows[0][k])}
-  for(let i=1;i<NR;i++)for(let j=0;j<NA;j++){const k=(j+1)%NA,a=rows[i-1][j],b=rows[i-1][k],c=rows[i][j],d=rows[i][k];face?idx.push(a,d,c,a,b,d):idx.push(a,c,d,a,d,b)}
-  ring.push(rows[NR-1])}
- for(let j=0;j<NA;j++){const k=(j+1)%NA,a=ring[0][j],b=ring[0][k],c=ring[1][j],d=ring[1][k];idx.push(a,b,d,a,d,c)}
- const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();geo.translate(0,0,-(zf(0)+zb(0))/2);
- const mat=new THREE.MeshPhysicalMaterial({color:0xf6faff,roughness:.02,transmission:.96,thickness:5,ior:n,attenuationColor:new THREE.Color('#b8d3f2'),attenuationDistance:45,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2.3,side:THREE.DoubleSide});
- const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.rotation.z=Math.PI/2;const o=new THREE.Group();o.add(m);return o}
+ const raw=y=>s(-R2,y)-s(R1,y),t0=g.ct-raw(0),EX=1.5,zf=r=>-s(R1,r),zb=r=>zf(r)-(raw(r)+t0)*EX;return T3.L.makeLens(T3.THREE,zf,zb,30)}
+function thBar(){const t=T3.turn;document.querySelectorAll('#thV [data-v]').forEach(b=>b.classList.toggle('on',!!t&&(b.dataset.v=='auto'?t.auto:!t.auto&&t.view==b.dataset.v)))}
 async function th3dRender(){
- try{await th3dInit()}catch(e){return false}
+ try{await th3dInit()}catch(e){console.error(e);return false}
  const key=thP+'';if(T3.key!==key){T3.meshes.forEach(m=>{T3.grp.remove(m);m.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})});T3.meshes=THI.map(([n,l,ct])=>th3dMesh(thP,n,ct));T3.key=key}
- T3.cvs=[...document.querySelectorAll('#thRow canvas.th3')];T3.on=true;if(!T3.raf)T3.raf=requestAnimationFrame(th3dLoop);return true}
-function th3dLoop(t){if(!T3.on||document.querySelector('#th').hidden){T3.raf=0;return}
- const{r,sc,cam,grp}=T3,d=Math.min(2,devicePixelRatio||1);
- T3.cvs.forEach((cv,i)=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;const W=Math.round(w*d),H=Math.round(h*d);
+ T3.cvs=[...document.querySelectorAll('#thRow canvas.th3')];T3.cvs.forEach(c=>{if(!c._b){c._b=1;T3.turn.bind(c)}});thBar();if(!T3.raf)T3.raf=requestAnimationFrame(th3dLoop);return true}
+function th3dDraw(t){const{r,sc,cam,grp,turn,sh,L,THREE}=T3,d=T3.cvs.length>2&&innerWidth<800?Math.min(2,devicePixelRatio||1):2;turn.step(t);
+ T3.cvs.forEach(cv=>{const i=+cv.dataset.i,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;const W=Math.round(w*d),H=Math.round(h*d);
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
-  r.setPixelRatio(1);if(r.domElement.width!==W||r.domElement.height!==H){r.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}
-  const m=T3.meshes[i];grp.clear();grp.add(m);m.position.y=25+Math.sin(t/900+i)*2.2;m.rotation.y=t/2600+i*.4;
-  r.render(sc,cam);cv.getContext('2d').drawImage(r.domElement,0,0)});
- T3.raf=requestAnimationFrame(th3dLoop)}
+  if(r.domElement.width!==W||r.domElement.height!==H){r.setPixelRatio(1);r.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}
+  const m=T3.meshes[i];grp.clear();grp.add(m);m.quaternion.copy(turn.q);m.position.y=2+Math.sin(t/1100+i)*.9;L.placeShadow(THREE,sh,m,0,-34,0);
+  r.render(sc,cam);const x=cv.getContext('2d');x.clearRect(0,0,W,H);x.drawImage(r.domElement,0,0)})}
+function th3dLoop(t){if(document.querySelector('#th').hidden){T3.raf=0;return}th3dDraw(t);T3.raf=requestAnimationFrame(th3dLoop)}
+document.addEventListener('click',e=>{const b=e.target.closest('#thS [data-i],#thV [data-v]');if(!b)return;
+ if(b.dataset.i!=null){const i=+b.dataset.i;if(i<0)thSel=[0,1,2,3];else if(thSel.length==4)thSel=[i];else if(thSel.includes(i)){if(thSel.length>1)thSel=thSel.filter(x=>x!=i)}else thSel=[...thSel,i].sort();thRender()}
+ else if(T3.turn){b.dataset.v=='auto'?T3.turn.toggle():T3.turn.set(b.dataset.v)}});
 
-const SCENES=[['cam','Camera'],['night','Night drive'],['day','Day drive'],['coast','Coastal road']];
+const SCENES=[['cam','Camera'],['night','Night drive'],['day','Day drive'],['coast','Coastal road'],['pond','Fish pond']];
+const scOk=(k,id)=>!(k=='night'&&(id=='photo'||id=='polar'))&&!(k=='pond'&&id!='polar');
+const SCZ={day:1.12,coast:1.2,night:1.2,pond:1.02};let pondWas=false;
 
 const SVI={.24:{en:'<b>EMAAR AI</b> (mimesys® Essence) — AI turns real gaze-dynamics data into a single vision lens tuned to how the wearer looks. Better visual posture, wider intermediate and near field, digital-ready clarity. 3 versions: children, young wearers and pre-presbyopes. Free Form, from spherical semi-finished blanks; works with every index and AR coating.',
 fa:'<b>EMAAR AI</b> (mimesys® Essence) — هوش مصنوعی داده‌ی واقعی نگاه کاربر را به لنز تک‌دید شخصی تبدیل می‌کند. پوسچر بهتر، میدان دید میانی و نزدیک بازتر و وضوح مناسب دیجیتال. ۳ نسخه: کودکان، جوانان و پیش‌پیرچشمی. تراش Free Form از بلنک نیمه‌تمام کروی؛ سازگار با همه‌ی ضریب‌ها و پوشش‌های AR.',
@@ -695,9 +692,9 @@ const MODS=[
  def:{v:3,col:0,uv:0}},
 {id:'polar',mode:3,t:'Polarized',e:'Polarised Lenses',d:'Cuts glare from water and roads',
  lens:{k:'pol',o:[['New Polar',1],['NuPolar Gradient',2],['Transitions XTRActive Polarized',3],['Regular sun lens (non-polarized)',0]]},
- ctl:[{t:'info',if:s=>s.pol==3,f:s=>L3({en:'<b>Transitions XTRActive Polarized</b> — photochromic + dynamic polarization. Clear with a hint of tint indoors, extra dark (up to category 3) and polarized outdoors: up to 90% polarization efficiency, even when hot. Darkens behind the windscreen but does not polarize there (the glass blocks UV). Up to 2× faster fade-back, 100% UVA/UVB, filters up to 90% of blue-violet light outdoors. Grey only.',fa:'<b>Transitions XTRActive Polarized</b> — فتوکرومیک با پلاریزاسیون پویا. در داخل شفاف با کمی رنگ، در بیرون خیلی تیره (تا کتگوری ۳) و پلاریزه: پلاریزاسیون تا ۹۰٪ حتی در گرما. پشت شیشه‌ی ماشین تیره می‌شود ولی پلاریزه نمی‌شود (شیشه UV را می‌گیرد). برگشت تا ۲ برابر سریع‌تر، ۱۰۰٪ محافظت UVA/UVB، فیلتر تا ۹۰٪ نور آبی-بنفش در بیرون. فقط طوسی.',ar:'<b>Transitions XTRActive Polarized</b> — فوتوكرومية مع استقطاب ديناميكي. صافية مع لون خفيف في الداخل، داكنة جداً (حتى الفئة ٣) ومستقطبة في الخارج: كفاءة استقطاب حتى ٩٠٪ حتى في الحر. تغمق خلف زجاج السيارة دون أن تستقطب (الزجاج يحجب الأشعة فوق البنفسجية). عودة للصفاء أسرع حتى مرتين، حماية ١٠٠٪ من UVA/UVB، ترشيح حتى ٩٠٪ من الضوء الأزرق البنفسجي في الخارج. رمادي فقط.'})},
+ ctl:[{t:'info',if:()=>scene=='pond',f:s=>L3(s.pol?{en:'Glare on the water hides the fish. Look through the polarized lens and they appear. Drag the lens to find more.',fa:'برق روی آب نمی‌گذارد ماهی‌ها دیده شوند. از پشت لنز پلاریزه ماهی‌ها پیدا می‌شوند. لنز را بکشید تا بقیه را هم ببینید.',ar:'وهج سطح الماء يخفي الأسماك. عبر العدسة المستقطبة تظهر الأسماك. اسحب العدسة لرؤية المزيد.'}:{en:'A regular sun lens only makes the water darker. The glare stays and the fish are still hidden.',fa:'لنز آفتابی معمولی فقط آب را تیره‌تر می‌کند. برق آب می‌ماند و ماهی‌ها همچنان دیده نمی‌شوند.',ar:'العدسة الشمسية العادية تعتم الماء فقط. يبقى الوهج وتظل الأسماك مخفية.'})},{t:'info',if:s=>s.pol==3,f:s=>L3({en:'<b>Transitions XTRActive Polarized</b> — photochromic + dynamic polarization. Clear with a hint of tint indoors, extra dark (up to category 3) and polarized outdoors: up to 90% polarization efficiency, even when hot. Darkens behind the windscreen but does not polarize there (the glass blocks UV). Up to 2× faster fade-back, 100% UVA/UVB, filters up to 90% of blue-violet light outdoors. Grey only.',fa:'<b>Transitions XTRActive Polarized</b> — فتوکرومیک با پلاریزاسیون پویا. در داخل شفاف با کمی رنگ، در بیرون خیلی تیره (تا کتگوری ۳) و پلاریزه: پلاریزاسیون تا ۹۰٪ حتی در گرما. پشت شیشه‌ی ماشین تیره می‌شود ولی پلاریزه نمی‌شود (شیشه UV را می‌گیرد). برگشت تا ۲ برابر سریع‌تر، ۱۰۰٪ محافظت UVA/UVB، فیلتر تا ۹۰٪ نور آبی-بنفش در بیرون. فقط طوسی.',ar:'<b>Transitions XTRActive Polarized</b> — فوتوكرومية مع استقطاب ديناميكي. صافية مع لون خفيف في الداخل، داكنة جداً (حتى الفئة ٣) ومستقطبة في الخارج: كفاءة استقطاب حتى ٩٠٪ حتى في الحر. تغمق خلف زجاج السيارة دون أن تستقطب (الزجاج يحجب الأشعة فوق البنفسجية). عودة للصفاء أسرع حتى مرتين، حماية ١٠٠٪ من UVA/UVB، ترشيح حتى ٩٠٪ من الضوء الأزرق البنفسجي في الخارج. رمادي فقط.'})},
  {t:'range',k:'xs',l:'Sunlight (UV)',min:0,max:100,step:1,f:pct,if:s=>s.pol==3},{t:'toggle',k:'car',l:'Behind the windscreen',if:s=>s.pol==3},
- {t:'sw',k:'col',l:'Color',o:PHOTO,if:s=>s.pol!=3},{t:'multi',l:'Show',o:[['Water & road glare','glare'],['Phone screen test','phone']]},{t:'range',k:'rot',l:'Rotate phone',min:0,max:90,step:1,f:v=>v+'°'},{t:'btn',k:'spin',l:'Rotate phone automatically'}],def:{pol:1,col:0,glare:1,phone:0,rot:0,xs:100,car:0},scene:'coast'},
+ {t:'sw',k:'col',l:'Color',o:PHOTO,if:s=>s.pol!=3},{t:'multi',l:'Show',o:[['Water & road glare','glare'],['Phone screen test','phone']]},{t:'range',k:'rot',l:'Rotate phone',min:0,max:90,step:1,f:v=>v+'°'},{t:'btn',k:'spin',l:'Rotate phone automatically'}],def:{pol:1,col:0,glare:1,phone:0,rot:0,xs:100,car:0},scene:'pond'},
 {id:'sport',mode:8,t:'Sport',e:'Sport Lenses',d:'Wrap lens with corrected edges',
  lens:{k:'cor',o:[['RIVAL Sport Pro',1],['Standard lens on a wrap frame',0]]},
  ctl:[{t:'range',k:'pw',l:'Power',min:-6,max:4,step:.25,f:dio},{t:'info',f:s=>s.cor?'Corners stay sharp and straight on base-curved sport frames.':'Corners blur, bend and show colour fringes on a curved frame.'}],def:{cor:1,pw:-3}},
@@ -707,10 +704,7 @@ const MODS=[
  def:{co:2,refl:1,water:1,smudge:0,dust:0}},
 {id:'blue',mode:5,t:'Blue Light Protection',e:'Blue Light Protection',d:'Less blue light from screens',
  lens:{k:'on',o:[['Blue Control (BC)',1],['Standard lens',0]]},
- ctl:[{t:'range',k:'glow',l:'Ambient blue light',min:0,max:100,step:1,f:pct}],def:{on:1,glow:60}},
-{id:'carv',mode:9,t:'Car Vision',e:'Car Vision (CV)',d:'Less headlight glare when driving at night',
- lens:{k:'on',o:[['Car Vision (CV)',1],['Standard lens',0]]},
- ctl:[{t:'range',k:'glare',l:'Headlight glare',min:0,max:100,step:1,f:pct}],def:{on:1,glare:70},scene:'night'}
+ ctl:[{t:'range',k:'glow',l:'Ambient blue light',min:0,max:100,step:1,f:pct}],def:{on:1,glow:60}}
 ];
 const ST={};MODS.forEach(m=>ST[m.id]={...m.def});
 const coatLv=()=>COATS[ST.ar.co][3];let scene='cam';const seen={};
@@ -730,8 +724,7 @@ photo:lensI(`<circle cx="44" cy="25" r="4" ${A}/><path d="M44 16.5v2M44 31.5v2M3
 polar:lensI(`<path d="M17 20H55M15 26H57M18 32H54" ${A}/>`),
 sport:`<path d="M5 28C15 12 57 12 67 28C62 37 50 40 36 36.5C22 40 10 37 5 28Z" ${K}/><path d="M48 44H62M54 48H64" stroke="#952292" stroke-width="1.6" stroke-linecap="round"/>`,
 ar:lensI(`<path d="M36 15.5C36 15.5 30.5 22.5 30.5 27C30.5 30.4 33 33 36 33C39 33 41.5 30.4 41.5 27C41.5 22.5 36 15.5 36 15.5Z" ${A}/>`),
-blue:lensI(`<path d="M17 20L29 24M17 28H29M17 36L29 32" stroke="#3f6fdf" stroke-width="1.6" stroke-linecap="round" opacity=".85"/><path d="M34 17V35" ${A}/>`),
-carv:lensI(`<circle cx="27" cy="25" r="4.2" ${A}/><circle cx="45" cy="25" r="4.2" ${A}/><path d="M24 35H48" ${K} opacity=".35"/>`)};
+blue:lensI(`<path d="M17 20L29 24M17 28H29M17 36L29 32" stroke="#3f6fdf" stroke-width="1.6" stroke-linecap="round" opacity=".85"/><path d="M34 17V35" ${A}/>`)};
 const icon=id=>`<svg viewBox="0 0 72 54" fill="none" aria-hidden="true">${INNER[id]}</svg>`;
 $('#tiles').innerHTML=MODS.map(m=>`<button class="tile" data-open="${m.id}">${icon(m.id)}<span><b>${m.t}</b><small>${m.d}</small></span></button>`).join('')+`<button class="tile" data-open="photo-timing"><svg viewBox="0 0 72 54" fill="none" aria-hidden="true"><circle cx="25" cy="27" r="13" ${K}/><circle cx="25" cy="27" r="13" fill="url(#nT)"/><circle cx="52" cy="27" r="9" ${A}/><path d="M52 22v5l3 2" ${A}/></svg><span><b>Photochromic timing</b><small>Darkening and fading clock with a side-by-side comparison</small></span></button><button class="tile" data-open="myopia"><svg viewBox="0 0 72 54" fill="none" aria-hidden="true"><circle cx="36" cy="27" r="20" ${K}/><circle cx="36" cy="27" r="13" ${A} stroke-dasharray="2 3"/><circle cx="36" cy="27" r="5" ${A}/></svg><span><b>Myopia Control</b><small>EMAAR myopia lenses, clinical protocol and fitting</small></span></button><button class="tile" data-open="thickness"><svg viewBox="0 0 72 54" fill="none" aria-hidden="true"><path d="M24 6c-5 6-5 36 0 42M24 6c8 .5 11 2 11 3v36c0 1-3 2.5-11 3" ${K}/><path d="M48 10c-3 5-3 29 0 34M48 10c5 .3 7 1.5 7 2.2v29.6c0 .7-2 1.9-7 2.2" ${A}/></svg><span><b>Lens Thickness</b><small>Compare 1.50, 1.61, 1.67 and 1.74 side by side</small></span></button>`;
 $('#mods').innerHTML=MODS.map(m=>`<button data-open="${m.id}" id="mb-${m.id}">${icon(m.id)}${m.t}</button>`).join('');
@@ -743,7 +736,7 @@ function renderPanels(){
  const m=cur,s=ST[m.id];
  $('#vt').textContent=m.t;$('#capT').textContent=m.e;
  $('#lensP').innerHTML='<h3>Lens type</h3>'+m.lens.o.map(o=>`<button class="lb${s[m.lens.k]==o[1]?' on':''}" data-k="${m.lens.k}" data-v="${o[1]}">${o[0]}</button>`).join('');
- $('#ctlP').innerHTML='<h3>Settings</h3><div class="c"><span class="cl">Scene</span><div class="chips">'+SCENES.map(([k,n])=>`<button class="chip${scene==k?' on':''}" data-sc="${k}">${n}</button>`).join('')+'</div></div>'+m.ctl.map((c,i)=>{
+ $('#ctlP').innerHTML='<h3>Settings</h3><div class="c"><span class="cl">Scene</span><div class="chips">'+SCENES.filter(x=>scOk(x[0],m.id)).map(([k,n])=>`<button class="chip${scene==k?' on':''}" data-sc="${k}">${n}</button>`).join('')+'</div></div>'+m.ctl.map((c,i)=>{
   if(c.if&&!c.if(s))return '';
   if(c.t=='range')return `<div class="c"><label for="r${i}">${c.l}<b id="v${i}">${c.f(s[c.k])}</b></label><input type="range" id="r${i}" data-r="${c.k}" data-i="${i}" min="${c.min}" max="${c.max}" step="${c.step}" value="${s[c.k]}"></div>`;
   if(c.t=='sw'){const kk=typeof c.k=='function'?c.k(s):c.k,oo=typeof c.o=='function'?c.o(s):c.o;if(s[kk]==null||s[kk]>=oo.length)s[kk]=0;return `<div class="c"><span class="cl">${typeof c.l=='function'?c.l(s):c.l}</span><div class="sws">${oo.map((o,j)=>`<button class="sw${s[kk]==j?' on':''}" data-k="${kk}" data-v="${j}" style="--c:${o[1]}" aria-label="${o[0]}" title="${o[0]}"></button>`).join('')}</div><small>${oo[s[kk]][0]}</small></div>`}
@@ -779,7 +772,7 @@ function show(){
  const id=location.hash.slice(1),m=MODS.find(x=>x.id==id),pt=id=='photo-timing',my=id=='myopia',th=id=='thickness';$('#my').hidden=!my;if(my)myRender();$('#th').hidden=!th;if(th)thRender();
  $('#home').hidden=!!m||pt||my||th;if(m)lastMod=m.id;document.querySelectorAll('#rail [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go==(m?'lens':pt?'photo-timing':my?'myopia':th?'thickness':'')));$('#view').hidden=!m;$('#pt').hidden=!pt;document.documentElement.classList.toggle('app',!!m||pt||my||th);
  if(pt)ptOpen();else ptStop();
- if(m){cur=m;if(!started){started=true;startCam()}if(m.scene&&!seen[m.id])setScene(m.scene);seen[m.id]=1;renderPanels()}
+ if(m){cur=m;if(!started){started=true;startCam()}if(m.scene&&!seen[m.id])setScene(m.scene);else if(!scOk(scene,m.id)){pondWas=scene=='pond';setScene(pondWas?'coast':'day')}else if(m.id=='polar'&&pondWas){pondWas=false;setScene('pond')}seen[m.id]=1;renderPanels()}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){location.hash=b.dataset.open}});
 $('#ptHome').onclick=()=>{location.hash='';history.replaceState(null,'',location.pathname+location.search);show()};
@@ -792,7 +785,7 @@ function setSrc(el,w,h,kind,mirror){src={el,w,h,kind,mirror};dirty=true;$('#src'
 const sv=document.createElement('video');sv.muted=true;sv.loop=true;sv.playsInline=true;sv.setAttribute('playsinline','');sv.crossOrigin='anonymous';let pan=0;
 function setScene(k){scene=k;pan=0;
  if(k=='cam'){sv.pause();if(stream&&vid.videoWidth)setSrc(vid,vid.videoWidth,vid.videoHeight,'cam',facing=='user');else startCam();return}
- sv.src='media/'+k+'.mp4';sv.play().catch(()=>{});
+ sv.src='media/'+k+'.mp4'+(k=='day'?'?v=2':'');sv.play().catch(()=>{});
  const go=()=>{if(sv.videoWidth)setSrc(sv,sv.videoWidth,sv.videoHeight,'video',false);else if(scene==k)setTimeout(go,120)};go();
  sv.onerror=()=>toast('This scene could not be loaded here. It plays on the hosted app.')}
 async function startCam(){
@@ -852,6 +845,13 @@ float hs(vec2 x){return fract(sin(dot(x,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
 vec3 glareAt(vec2 p,vec3 b){float yy=p.y/uR.y;float m=smoothstep(.3,.55,yy)*smoothstep(.32,.78,Y(b));vec2 g=p/(uD*vec2(10.,3.))+vec2(uTime*.5,uTime*.12);
  float n=vn(g)*.6+vn(g*2.3+7.)*.4;float sp=pow(clamp(n,0.,1.),9.)*2.6;return vec3(1.,.98,.92)*(sp+.38)*m;}
+vec4 pondR(vec2 p){vec2 u=UV(p)*vec2(1.78,1.);float t=uTime;
+ vec2 rp=vec2(vn(u*8.+vec2(t*.45,t*.3)),vn(u*8.+vec2(5.-t*.4,t*.4)))-.5;rp+=.5*(vec2(vn(u*21.+t*.8),vn(u*21.+7.-t*.7))-.5);
+ vec2 w=u+rp*vec2(.07,.12);float cl=vn(w*2.3+vec2(t*.03,1.))*.55+vn(w*5.1+3.)*.3+vn(w*11.)*.15;
+ vec3 c=mix(vec3(.70,.85,.97),vec3(1.,1.,1.),smoothstep(.38,.62,cl));
+ float tr=smoothstep(.0,.05,.13+.13*vn(vec2(w.x*3.5,1.))+.07*vn(vec2(w.x*17.,3.))-w.y);c=mix(c,vec3(.20,.30,.22)*(.7+.6*vn(w*30.)),tr*.85);
+ float gl=pow(vn(u*vec2(30.,62.)+vec2(t*1.1,-t*.8)+rp*6.),7.)*3.*smoothstep(.25,.7,cl);
+ return vec4(c+gl,clamp(mix(.84,.52,tr)+rp.y*.22+gl*.3,0.,.96));}
 vec4 phoneAt(vec2 p,vec2 c,float ang,float w){vec2 d=p-c-vec2(0.,w*.15);float cs=cos(ang),sn=sin(ang);d=vec2(cs*d.x+sn*d.y,-sn*d.x+cs*d.y);
  vec2 hb=vec2(w*.34,w*.62);vec2 q=abs(d)-hb+w*.06;float sd=length(max(q,0.))+min(max(q.x,q.y),0.)-w*.06;
  float body=1.-smoothstep(-1.,1.,sd);vec2 sq=abs(d)-(hb-w*.035)+w*.045;float ss=length(max(sq,0.))+min(max(sq.x,sq.y),0.)-w*.045;float scr=1.-smoothstep(-1.,1.,ss);
@@ -868,7 +868,7 @@ void main(){
  float bl=clamp(log2(5.*uD/uS),0.,6.)+.6;vec3 bg=SL(p,bl)*.5+SL(p+vec2(3.,2.)*uD,bl)*.5;
  bg=mix(bg,vec3(.93,.92,.95),.08);
  float pw0=uL.w*1.15;vec4 ph=vec4(0.);
- if(uMode==3){if(uQ.x>.5)bg+=glareAt(p,bg)*.85;if(uQ.y>.5){ph=phoneAt(p,c,uQ.z,pw0);bg=mix(bg,ph.rgb,ph.a*.85);}}
+ if(uMode==3){if(uQ.x>.5){if(uQ.w>.5){vec4 pr=pondR(p);bg=mix(bg,pr.rgb,pr.a);}else bg+=glareAt(p,bg)*.85;}if(uQ.y>.5){ph=phoneAt(p,c,uQ.z,pw0);bg=mix(bg,ph.rgb,ph.a*.85);}}
  vec3 col=bg;
  if(ins>0.){
   vec3 b=S(p);vec3 r=b;
@@ -882,7 +882,7 @@ void main(){
    vec3 bb=b;if((v>.5&&v<2.5)&&a>.25)bb=mix(b,polz(b),smoothstep(.25,.6,a));if(v>1.5&&v<2.5)bb=polz(b);
    r=tint(bb,tc,d);}
   else if(uMode==3){float d=uP.y;if(uP.x>1.5&&uP.x<2.5)d*=mix(.12,1.,smoothstep(-.6,.55,q.y));float pa=uP.x>.5?uP.z:0.;
-   vec3 bb=b;if(uQ.x>.5)bb+=glareAt(p,b)*mix(1.,.05,pa);
+   vec3 bb=b;if(uQ.x>.5){if(uQ.w>.5){vec4 pr=pondR(p);bb=mix(b*mix(1.,1.45,pa),pr.rgb,pr.a*mix(1.,.05,pa));}else bb+=glareAt(p,b)*mix(1.,.05,pa);}
    r=mix(bb+vec3(smoothstep(.72,.98,Y(bb))*.12),polz(bb),pa);
    if(uQ.y>.5&&ph.a>0.){float T=mix(1.,mix(.03,1.,pow(cos(uQ.z),2.)),pa);vec3 pc=ph.rgb;float isS=step(.12,Y(pc));pc=mix(pc,pc*T,isS);r=mix(r,pc,ph.a);}
    r=tint(clamp(r,0.,1.),uC,d);}
@@ -1123,7 +1123,7 @@ function frame(now){
  if(m==4&&needFx){const f=genFx(coatLv());gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,fx1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,f.w);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,fx2);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,f.w2);needFx=false}
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,fx1);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,fx2);
  gl.viewport(0,0,cv.width,cv.height);
- const g=geo(),D=DPR,sc=Math.max(cv.width/src.w,cv.height/src.h)*(src.kind=='video'?1.35:1);
+ const g=geo(),D=DPR,sc=Math.max(cv.width/src.w,cv.height/src.h)*(src.kind=='video'?SCZ[scene]||1.2:1);
  const mx=Math.max(0,(src.w*sc-cv.width)/2/D);pan=Math.max(-mx,Math.min(mx,pan));gl.uniform1f(U.uPn,src.kind=='video'?pan*D:0);
  gl.uniform2f(U.uR,cv.width,cv.height);gl.uniform2f(U.uTS,src.w,src.h);gl.uniform1f(U.uS,sc);gl.uniform1f(U.uM,src.mirror?1:0);gl.uniform1f(U.uD,D);gl.uniform1f(U.uTime,now/1000);gl.uniform1i(U.uMode,m);
  gl.uniform4f(U.uL,g.cx*D,g.cy*D,g.a*D,g.b*D);
@@ -1136,7 +1136,7 @@ function frame(now){
   P=[act,pl.dmax/100,0,0];C=(s.v==3?GENS[s.gcol||0]:PHOTO[s.col])[2];$('#capT').textContent=cur.e+' · '+Math.round(act*100)+'%'}
  else if(m==3){if(s.pol==3){const tg=s.xs/100*(s.car?.55:1);s._a=(s._a||0)+(tg-(s._a||0))*Math.min(1,dt*(tg>(s._a||0)?.5:.25));const a=s._a;P=[3,.07+a*.82,s.car?0:Math.min(1,a*1.15),0];C=PHOTO[0][2];$('#capT').textContent='XTRActive Polarized · '+(a>.9?'category 3':Math.round(a*100)+'% active')+(s.car?' · not polarized in the car':' · '+Math.round(Math.min(1,a*1.15)*90)+'% polarized')}else{P=[s.pol,.6,1,0];C=PHOTO[s.col][2];}
   if(spinT){const e=(now-spinT)/1000;s.rot=Math.round(45-45*Math.cos(e*1.3));if(e>9.6){spinT=0;s.rot=0}const r=$('[data-r=rot]');if(r){r.value=s.rot;$('#v'+r.dataset.i).textContent=s.rot+'°'}}
-  Q=[s.glare,s.phone,s.rot*Math.PI/180,0]}
+  Q=[s.glare,s.phone,s.rot*Math.PI/180,src.kind=='video'&&scene=='pond'?1:0]}
  else if(m==9){P=[s.on,s.glare/100,0,0]}
  else if(m==4){const co=COATS[s.co];P=[co[1],0,Math.sin(t*.5)*.35+tilt.x*.6,Math.cos(t*.37)*.22+.12-tilt.y*.5];Q=[s.refl,s.water,s.smudge,s.dust];C=co[2];X=co[4];Yc=[co[5],0,0,0];
   let g=grav||[0,0];if(shakeT){const e=(now-shakeT)/1000;if(e<3)g=[Math.sin(e*2.2)*5,8];else shakeT=0}
