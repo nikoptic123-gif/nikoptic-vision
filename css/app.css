@@ -170,3 +170,19 @@ table.rt{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 
 html,body,button,input,select,textarea{font-family:Manrope,"Segoe UI",system-ui,sans-serif}
 #rail button.on,#rail button:hover,#rail a.lensdemo:hover{background:#2c2160}
+
+/* frame 3D + order */
+.stage.light{background:linear-gradient(#fbfbfd,#e6e8f0)}.stage.mirror #fVid,.stage.mirror #f3d{transform:scaleX(-1)}
+#fVid{z-index:0}#f3d{z-index:1}#fLabels,#fHint{z-index:2}
+.rxs{display:grid;grid-template-columns:22px repeat(3,minmax(0,1fr));gap:6px;align-items:center}.rxs i{font-style:normal;font-size:12px;color:var(--mut);text-align:center}
+.rxs input,.ot input{width:100%;min-height:42px;border:1.5px solid var(--line);border-radius:9px;text-align:center;font-size:15px;font-weight:600;padding:4px 2px;background:#fff}
+.split.ord{grid-template-columns:minmax(0,1fr) minmax(480px,46%)}
+#oImg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;touch-action:none}#oBar{z-index:2;flex-wrap:wrap;justify-content:flex-end}
+.otools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.otools .seg{min-width:130px}.btn.rec{background:var(--red)}
+.heard{margin-top:10px;background:#f6eefa;border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.7}.heard i{font-style:normal;color:var(--mut)}
+.otw{overflow-x:auto;margin-top:14px}.ot{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed;min-width:440px}.ot th{font-size:12px;color:var(--mut);font-weight:600}.ot tbody th{font-size:16px;color:var(--navy);width:22px}.ot th:first-child{width:22px}.ot input.new{border-color:var(--teal);background:#f6eefa}
+.owarn{margin:10px 0 0;padding:10px 14px 10px 30px;background:#fff6e8;border-radius:12px;color:#8a4a06;font-size:14px}
+.ofr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.5fr);gap:8px}.ole{display:grid;grid-template-columns:1.4fr .8fr 1fr 1.4fr;gap:8px}.ofr input{min-height:44px}
+.chk{display:flex;gap:10px;align-items:center;margin-top:14px;font-size:15px}.chk input{width:22px;height:22px;flex:none;accent-color:var(--teal)}
+@media(max-width:1000px){.split.ord{grid-template-columns:1fr;grid-template-rows:minmax(38vh,1fr) auto}}
+@media(max-width:700px){.ot{min-width:0;border-spacing:2px}.ot input{font-size:13px;border-radius:7px}.ot th{font-size:10.5px}.ofr,.ole{grid-template-columns:1fr 1fr}#rail button,#rail a.lensdemo{font-size:9.5px!important;padding:4px 0!important;min-width:0}#rail{gap:0!important}}
