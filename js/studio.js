@@ -1,6 +1,6 @@
 // Lens Studio: coatings & tints on the customer's face, 3D lens thickness, vision simulator.
 import * as THREE from 'three';
-import { makeLens, makeShadow, placeShadow, Turn } from '../lib/lens3d.js?v=8';
+import { makeLens, makeShadow, placeShadow, Turn } from '../lib/lens3d.js?v=9';
 import { contour, bbox, fitLenses } from './lensfit.js';
 import { $, $$, state, camera, camError, detectStill, irisInfo, videoToCanvas, fileToCanvas, loadImage, sizeCanvas, clamp, fmt, esc, toast, on, dialog } from './core.js';
 

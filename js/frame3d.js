@@ -1,16 +1,17 @@
 // Frame 3D: scan the customer's frame with a photo, cut the real lenses to it and show their thickness, also live on the face.
 import * as THREE from 'three';
-import { RoomEnvironment } from '../lib/RoomEnvironment.js';
-import { makeCutLens, makeShadow, Turn } from '../lib/lens3d.js?v=8';
+import { makeFrame, studioEnv, bend, STYLES } from '../lib/eyewear.js?v=9';
+import { makeCutLens, makeShadow, Turn } from '../lib/lens3d.js?v=9';
 import { contour as ell, fitLenses } from './lensfit.js';
 import { $, $$, state, camera, camError, detectFace, detectStill, irisInfo, videoToCanvas, fileToCanvas, loadImage, sizeCanvas, clamp, fmt, esc, toast, on, dialog, emit } from './core.js';
 
 const IDX = [{ n: 1.50, tc: 2.0, rho: 1.32 }, { n: 1.56, tc: 1.8, rho: 1.28 }, { n: 1.60, tc: 1.5, rho: 1.30 }, { n: 1.67, tc: 1.3, rho: 1.35 }, { n: 1.74, tc: 1.2, rho: 1.46 }];
 const N = 96, stage = $('#fStage'), panel = $('#fPanel'), labels = $('#fLabels'), cvP = $('#fPhoto'), cv3 = $('#f3d'), cvV = $('#fVid');
 let step = 'scan', active = false, raf = 0, G = null, T = null, dirty = true, drag = null;
-const O = { A: 52, idx: 3, cmp: true, rim: 2.2, kind: 'full', sym: true, showFrame: true, photo: null };
+const O = { A: 52, idx: 3, cmp: false, rim: 2.6, style: 'black', kind: 'full', sym: true, showFrame: true, photo: null };
 const rx = () => state.rx ||= { R: {}, L: {} };
-const eyeRx = k => { const e = rx()[k] || {}; return { s: +e.sph || 0, c: +e.cyl || 0, a: +e.ax || 0 }; };
+const noRx = () => !['R', 'L'].some(k => { const e = rx()[k] || {}; return e.sph != null || e.cyl != null; });
+const eyeRx = k => { const e = rx()[k] || {}; if (noRx()) return { s: -4, c: 0, a: 0 }; return { s: +e.sph || 0, c: +e.cyl || 0, a: +e.ax || 0 }; };
 
 export function enter() { active = true; if (state.measurement && !O.mA) { O.A = Math.round(state.measurement.A * 2) / 2; O.mA = 1; } show(step); }
 export function leave() { active = false; stop(); }
@@ -62,7 +63,8 @@ function openings(cv) {
   if (!best) return null;
   const tr = q => { const pts = []; for (let i = 0; i < 180; i++) { const a = i / 180 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); let r = 0; for (let t = 0; t < w; t += .5) { const x = Math.round(q.cx + c * t), y = Math.round(q.cy + s * t); if (x < 0 || y < 0 || x >= w || y >= h) break; if (best.lab[y * w + x] === q.id) r = t; } pts.push(r + best.dil * .9); }
     const sm = pts.map((_, i) => { let s = 0, n = 0; for (let k = -3; k <= 3; k++) { s += pts[(i + k + 180) % 180]; n++; } return s / n; });
-    return resample(sm.map((r, i) => { const a = i / 180 * Math.PI * 2; return [(q.cx + Math.cos(a) * r) / k, (q.cy + Math.sin(a) * r) / k]; })); };
+    const F = 9, M = sm.length, fr = sm.map(() => 0); for (let h = 0; h <= F; h++) { let A = 0, B = 0; sm.forEach((r, i) => { const a = i / M * 6.2831853 * h; A += r * Math.cos(a); B += r * Math.sin(a); }); const g = (h ? 2 : 1) / M * (h > 6 ? .6 : 1); fr.forEach((_, i) => { const a = i / M * 6.2831853 * h; fr[i] += g * (A * Math.cos(a) + B * Math.sin(a)); }); }  // smooth lens outline
+    return resample(fr.map((r, i) => { const a = i / 180 * Math.PI * 2; return [(q.cx + Math.cos(a) * r) / k, (q.cy + Math.sin(a) * r) / k]; })); };
   return { R: tr(best.a), L: tr(best.b) };
 }
 const box = p => { const x = p.map(q => q[0]), y = p.map(q => q[1]); return { l: Math.min(...x), r: Math.max(...x), t: Math.min(...y), b: Math.max(...y) }; };
@@ -79,7 +81,7 @@ async function setScan(cv, photo) {
   else { o = openings(cv); how = 'frame alone'; }
   const found = !!o;
   if (!o) { const w = cv.width * .2, h = w * .74, y = cv.height / 2, mk = x => resample(ell({ cx: x, cy: y, aL: w / 2, aR: w / 2, bT: h / 2, bB: h / 2, n: 3.2 }, 180)); o = { R: mk(cv.width / 2 - w * .68), L: mk(cv.width / 2 + w * .68) }; }
-  G = { img: cv, ...o, eyes, how, color: rimColor(cv, o) }; dirty = true; show('scan');
+  G = { img: cv, ...o, eyes, how, color: rimColor(cv, o) }; const q = parseInt(G.color.slice(1), 16), lum = .3 * (q >> 16) + .59 * (q >> 8 & 255) + .11 * (q & 255); O.style = lum < 70 ? 'black' : 'scan'; dirty = true; show('scan');
   hint(found ? 'Outline placed. Check it and drag the dots where needed.' : 'Frame not found automatically. Drag the two outlines onto the lens openings.', found ? 'good' : 'warn'); setTimeout(() => hint(''), 4200);
 }
 function rimColor(cv, o) {
@@ -128,7 +130,8 @@ $('#fSnap').onclick = async () => {
 /* ---------- 2. geometry and optics (mm) ---------- */
 function model() {
   const bR = box(G.R), bL = box(G.L), roll = Math.atan2((bL.t + bL.b - bR.t - bR.b) / 2, (bL.l + bL.r - bR.l - bR.r) / 2), c = Math.cos(-roll), s = Math.sin(-roll), rot = p => [p[0] * c - p[1] * s, p[0] * s + p[1] * c];
-  const R = G.R.map(rot), L = G.L.map(rot), r = box(R), l = box(L), k = O.A / ((r.r - r.l + l.r - l.l) / 2), mx = (r.r + l.l) / 2, my = (r.t + r.b + l.t + l.b) / 4, B = (r.b - r.t + l.b - l.t) / 2 * k;
+  const soft = P => { for (let q = 0; q < 2; q++) P = P.map((p, i) => { const a = P[(i + N - 1) % N], b = P[(i + 1) % N]; return [p[0] * .5 + (a[0] + b[0]) * .25, p[1] * .5 + (a[1] + b[1]) * .25]; }); return P; };
+  const R = soft(G.R.map(rot)), L = soft(G.L.map(rot)), r = box(R), l = box(L), k = O.A / ((r.r - r.l + l.r - l.l) / 2), mx = (r.r + l.l) / 2, my = (r.t + r.b + l.t + l.b) / 4, B = (r.b - r.t + l.b - l.t) / 2 * k;
   const conv = P => P.map(([x, y]) => [(x - mx) * k, -(y - my) * k]).reverse(); // y up, counter-clockwise
   const M = state.measurement, x = rx(), e = G.eyes && !M ? { R: rot([G.eyes.R.x, G.eyes.R.y]), L: rot([G.eyes.L.x, G.eyes.L.y]) } : null, pd = +x.pd || 0;
   const pdR = +x.pdR || (pd ? pd / 2 : M ? M.pdR : e ? (mx - e.R[0]) * k : 31.5), pdL = +x.pdL || (pd ? pd / 2 : M ? M.pdL : e ? (e.L[0] - mx) * k : 31.5);
@@ -150,53 +153,42 @@ const sector = (pts, T, nasalRight) => { const b = box(pts), cx = (b.l + b.r) / 
 /* ---------- 3. three.js scene ---------- */
 function init3() {
   if (T) return; THREE.ColorManagement.enabled = true;
-  const r = new THREE.WebGLRenderer({ canvas: cv3, antialias: true, alpha: true }); r.setClearColor(0, 0); r.setPixelRatio(Math.min(2, devicePixelRatio));
-  const mk = () => { const sc = new THREE.Scene(); sc.environment = env; const k = new THREE.DirectionalLight(0xffffff, 1.4); k.position.set(-60, 120, 160); sc.add(k, new THREE.HemisphereLight(0xffffff, 0x99a0b5, .5)); return sc; };
-  const env = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).texture;
-  T = { r, a: mk(), b: mk(), cam: new THREE.PerspectiveCamera(22, 1, 1, 4000), ort: new THREE.OrthographicCamera(0, 1, 1, 0, -4000, 4000), hold: new THREE.Group(), face: new THREE.Group(), turn: new Turn(THREE, angBar), sh: makeShadow(THREE) };
+  const r = new THREE.WebGLRenderer({ canvas: cv3, antialias: true, alpha: true }); r.setClearColor(0, 0); r.setPixelRatio(Math.min(2, Math.max(1.5, devicePixelRatio)));
+  const mk = () => { const sc = new THREE.Scene(); sc.environment = env; const k = new THREE.DirectionalLight(0xffffff, .9); k.position.set(-60, 140, 120); sc.add(k); return sc; };
+  r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1; const env = studioEnv(THREE, r);
+  T = { r, a: mk(), b: mk(), cam: new THREE.PerspectiveCamera(20, 1, 1, 4000), ort: new THREE.OrthographicCamera(0, 1, 1, 0, -4000, 4000), hold: new THREE.Group(), face: new THREE.Group(), turn: new Turn(THREE, angBar), sh: makeShadow(THREE) };
   T.a.add(T.hold, T.sh); T.b.add(T.face); T.turn.bind(cv3);
   const occ = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 30), new THREE.MeshBasicMaterial({ colorWrite: false })); occ.scale.set(71, 108, 92); occ.position.set(0, -12, -100); occ.renderOrder = -5; T.occ = occ;
-  T.turn.q.setFromEuler(new THREE.Euler(.16, -.55, 0)); T.turn.auto = false; T.turn.view = '';
+  T.turn.q.setFromEuler(new THREE.Euler(.20, -.62, 0)); T.turn.auto = false; T.turn.view = '';
 }
-function sweep(path, rx1, ry1) { // flat oval bar along a path
-  const K = 14, pos = [], idx = []; path.forEach((p, i) => { const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)], t = b.clone().sub(a).normalize(), u = Math.abs(t.x) > .7 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0), v = new THREE.Vector3().crossVectors(t, u).normalize(), w = new THREE.Vector3().crossVectors(v, t).normalize();
-    for (let j = 0; j < K; j++) { const c = j / K * 6.28318, q = p.clone().addScaledVector(w, Math.cos(c) * rx1).addScaledVector(v, Math.sin(c) * ry1); pos.push(q.x, q.y, q.z); if (i < path.length - 1) { const m = i * K + j, n = i * K + (j + 1) % K; idx.push(m, m + K, n, n, m + K, n + K); } } });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
-function glasses(I, uA) {
-  const m = model(), g = new THREE.Group(), res = {}, mat = new THREE.MeshPhysicalMaterial({ color: G.color, roughness: .32, metalness: .05, clearcoat: .7, clearcoatRoughness: .2, side: THREE.DoubleSide }), D = 3.4, c = .0011, w = O.rim, frame = new THREE.Group();
-  const anchor = {};
+function glasses(I, real = 1) {
+  const m = model(), g = new THREE.Group(), res = {}, fr = makeFrame(THREE, m, { style: O.style, colour: G.color, rim: O.rim, kind: O.kind }), D = fr.userData.D;
   for (const k of ['R', 'L']) {
-    const P = m[k], b = box(P), cx = (b.l + b.r) / 2, cy = (b.t + b.b) / 2, loc = P.map(q => [q[0] - cx, q[1] - cy]), oc = k === 'R' ? m.ocR : m.ocL, L = cutLens(loc, [oc[0] - cx, oc[1] - cy], eyeRx(k), I), h = new THREE.Group();
-    const mean = loc.reduce((a, q) => a + L.zf(q[0], q[1]), 0) / loc.length, off = D * .74 - mean;
-    h.add(makeCutLens(THREE, loc, (x, y) => L.zf(x, y) + off, (x, y) => L.zf(x, y) + off - L.t(x, y), uA));
-    if (O.kind !== 'rimless') { const out = loc.map((q, i) => { const a = loc[(i - 2 + N) % N], e = loc[(i + 2) % N], tx = e[0] - a[0], ty = e[1] - a[1], l = Math.hypot(tx, ty) || 1; const s = O.kind === 'half' && q[1] < (b.b - b.t) * .12 ? .01 : 1; return [q[0] + ty / l * w * s, q[1] - tx / l * w * s]; });
-      if (O.kind === 'half') { const top = loc.map((q, i) => [i, q]).filter(([, q]) => q[1] > (b.b - b.t) * .1); const st = top.findIndex(([i], j) => j && i !== top[j - 1][0] + 1), ord = st > 0 ? [...top.slice(st), ...top.slice(0, st)] : top; const path = ord.map(([, q]) => new THREE.Vector3(q[0], q[1], D * .45)); frame.userData.h = 1; const me = new THREE.Mesh(sweep(path, 1.5, w * .75), mat); h.add(me); me.userData.fr = 1; }
-      else { const sh = new THREE.Shape(out.map(q => new THREE.Vector2(...q))); sh.holes.push(new THREE.Path(loc.map(q => new THREE.Vector2(...q)).reverse())); const me = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: D - .8, bevelEnabled: true, bevelThickness: .4, bevelSize: .35, bevelOffset: -.35, bevelSegments: 3 }), mat); me.position.z = .4; me.userData.fr = 1; h.add(me); } }
-    h.position.set(cx, cy, -c * cx * cx); h.rotation.y = Math.atan(2 * c * cx); h.updateMatrix(); g.add(h);
-    const pick = (sx, fy) => { const Y = -(b.b - b.t) / 2 + (b.b - b.t) * fy; let best = null; loc.forEach(q => { if (q[0] * sx <= 0) return; const e = Math.abs(q[1] - Y); if (!best || e < best.e) best = { e, q }; }); return new THREE.Vector3(best.q[0] + sx * w * .6, best.q[1], D * .5).applyMatrix4(h.matrix); };
-    const nas = k === 'R' ? 1 : -1; anchor[k] = { n: pick(nas, .66), t: pick(-nas, .74) }; const s = sector(loc, L.T, k === 'R'); res[k] = { ...L, ...s };
+    const P = m[k], b = box(P), cx = (b.l + b.r) / 2, cy = (b.t + b.b) / 2, gr = O.kind === 'rimless' ? 0 : .35, loc = P.map(q => { const x = q[0] - cx, y = q[1] - cy, l = Math.hypot(x, y); return [x * (1 + gr / l), y * (1 + gr / l)]; }), oc = k === 'R' ? m.ocR : m.ocL, L = cutLens(loc, [oc[0] - cx, oc[1] - cy], eyeRx(k), I), h = new THREE.Group(), th = Math.atan(2 * .0013 * cx);
+    const mean = loc.reduce((a, q) => a + L.zf(q[0], q[1]), 0) / loc.length, off = D * .66 - mean;
+    h.add(makeCutLens(THREE, loc, (x, y) => L.zf(x, y) + off, (x, y) => L.zf(x, y) + off - L.t(x, y), real));
+    h.position.set(cx, cy, bend(cx)); h.rotation.y = th; g.add(h); res[k] = { ...L, ...sector(loc, L.T, k === 'R') };
   }
-  const a = anchor.R.n, b = anchor.L.n, mid = a.clone().add(b).multiplyScalar(.5); mid.y += 2.6; mid.z += 1.2;
-  const br = new THREE.Mesh(sweep(new THREE.CatmullRomCurve3([a, mid, b]).getPoints(24), 1.5, Math.max(1.3, w * .75)), mat); frame.add(br);
-  for (const k of ['R', 'L']) { const s = k === 'R' ? -1 : 1, p = anchor[k].t, V3 = (x, y, z) => new THREE.Vector3(p.x + s * x, p.y + y, p.z + z);
-    const cu = new THREE.CatmullRomCurve3([V3(-.5, 0, 0), V3(3.2, .2, -.6), V3(5, .2, -5), V3(5.6, 0, -40), V3(4.5, -1, -92), V3(3, -12, -112), V3(1, -30, -128)], false, 'centripetal'); frame.add(new THREE.Mesh(sweep(cu.getPoints(60), 1.05, 2.1), mat)); }
-  frame.traverse(o => o.userData.fr = 1); g.add(frame); g.userData = { m, res }; return g;
+  g.add(fr); g.userData = { m, res, ext: fr.userData.ext }; return g;
 }
 function clear(g) { g.traverse(o => { if (o === T.occ) return; o.geometry?.dispose?.(); }); g.clear(); }
 function angBar() { const t = T?.turn; $$('#fAng button').forEach(b => b.classList.toggle('on', !!t && (b.dataset.v === 'auto' ? t.auto : !t.auto && t.view === b.dataset.v))); }
-const ANG = { front: [0, 0, 0], q: [.16, -.55, 0], side: [0, -1.45, 0], top: [1.45, 0, 0], back: [.12, Math.PI - .5, 0] };
+const ANG = { front: [0, 0, 0], q: [.20, -.62, 0], side: [0, -1.45, 0], top: [1.45, 0, 0], back: [.12, Math.PI - .5, 0] };
 function rebuild() {
   clear(T.hold); T.sets = []; const list = O.cmp && O.idx !== 0 ? [0, O.idx] : [O.idx];
-  for (const i of list) { const g = glasses(IDX[i], .62); g.userData.i = i; T.hold.add(g); T.sets.push(g); } dirty = false; T.lab = 0; stats();
+  for (const i of list) { const g = glasses(IDX[i]); g.userData.i = i; T.hold.add(g); T.sets.push(g); } dirty = false; T.lab = 0; stats();
 }
 function render3(t) {
   if (dirty) rebuild();
   const w = cv3.clientWidth, h = cv3.clientHeight; if (!w) return; if (T.w !== w || T.h !== h) { T.w = w; T.h = h; T.r.setSize(w, h, false); }
-  const W = O.A * 2 + 34, n = T.sets.length, rows = n, half = Math.tan(11 * Math.PI / 180), asp = w / h, sy = Math.max(66, O.A * 1.25); T.cam.aspect = asp; T.cam.updateProjectionMatrix();
-  T.cam.position.set(0, 0, Math.max(W * 1.12 / 2 / half / asp, (rows * sy + 16) / 2 / half) + 40); T.cam.lookAt(0, 0, 0); T.turn.step(t);
-  T.sets.forEach((g, i) => { g.quaternion.copy(T.turn.q); g.position.set(0, ((rows - 1) / 2 - i) * sy, 0); const off = new THREE.Vector3(0, 0, -38 * Math.abs(Math.sin(new THREE.Euler().setFromQuaternion(T.turn.q).y))).applyQuaternion(T.turn.q); g.position.x -= off.x * .55; });
-  T.sh.visible = false; T.r.render(T.a, T.cam);
-  if (!T.lab || t - T.lab > 250) { T.lab = t; labels.innerHTML = T.sets.map(g => { const v = new THREE.Vector3(0, g.position.y + sy * .43, 0).project(T.cam), r = g.userData.res; return `<div class="tag" style="left:${w < 600 ? 50 : 11}%;top:${Math.max(4, (1 - v.y) / 2 * h + (w < 600 ? -36 : h * (rows > 1 ? .10 : .02)))}px">${IDX[g.userData.i].n.toFixed(2)}<small>max ${fmt(Math.max(r.R.max, r.L.max))} mm · ${fmt(r.R.g + r.L.g)} g</small></div>`; }).join(''); }
+  const n = T.sets.length, half = Math.tan(10 * Math.PI / 180), asp = w / h, cols = n > 1 && asp > 1.5 ? 2 : 1, rows = Math.ceil(n / cols); T.cam.aspect = asp; T.turn.step(t);
+  const [xl, xr, yb, yt] = T.sets[0].userData.ext, v = new THREE.Vector3(), lo = new THREE.Vector3(1e9, 1e9, 1e9), hi = lo.clone().negate();
+  for (const p of [[xl, yb, 4], [xr, yb, 4], [xl, yt, 4], [xr, yt, 4], [xl, yt - 6, -100], [xr, yt - 6, -100], [xl + 6, yb + 4, -140], [xr - 6, yb + 4, -140]]) { v.set(...p).applyQuaternion(T.turn.q); lo.min(v); hi.max(v); }
+  const cw = (hi.x - lo.x) * 1.06 + 4, ch = (hi.y - lo.y) * 1.1 + 24, need = Math.max(cw * cols / 2 / half / asp, ch * rows / 2 / half) + hi.z * .55; T.z = T.z ? T.z + (need - T.z) * .12 : need;
+  T.cam.near = Math.max(1, T.z - 400); T.cam.position.set(0, 0, T.z); T.cam.lookAt(0, 0, 0); T.cam.updateProjectionMatrix();
+  T.sets.forEach((g, i) => { g.quaternion.copy(T.turn.q); const c = i % cols, r = Math.floor(i / cols); g.userData.c = [(c - (cols - 1) / 2) * cw, ((rows - 1) / 2 - r) * ch]; g.position.set(g.userData.c[0] - (lo.x + hi.x) / 2, g.userData.c[1] - (lo.y + hi.y) / 2, 0); });
+  T.sh.visible = n === 1; T.sh.position.set(0, (lo.y - hi.y) / 2 - 7, lo.z * .4); T.sh.scale.set((hi.x - lo.x) * .62, 7, 1); T.r.render(T.a, T.cam);
+  if (!T.lab || t - T.lab > 250) { T.lab = t; labels.innerHTML = T.sets.map(g => { const u = new THREE.Vector3(g.userData.c[0], g.userData.c[1] + ch / 2, 0).project(T.cam), r = g.userData.res; return `<div class="tag" style="left:${(u.x + 1) * 50}%;top:${Math.max(8, (1 - u.y) / 2 * h - (rows > 1 ? 6 : 40))}px">${IDX[g.userData.i].n.toFixed(2)}${noRx() ? ' · example −4.00' : ''}<small>thickest ${fmt(Math.max(r.R.max, r.L.max, r.R.tc, r.L.tc))} mm · ${fmt(r.R.g + r.L.g)} g</small></div>`; }).join(''); }
 }
 function rxTable() { const x = rx(), c = (k, f, st, ph) => `<input type="number" step="${st}" data-e="${k}" data-f="${f}" value="${x[k]?.[f] ?? ''}" placeholder="${ph}">`; return `<div class="rxs"><span></span><i>SPH</i><i>CYL</i><i>AX</i>${['R', 'L'].map(k => `<b>${k}</b>${c(k, 'sph', .25, '0.00')}${c(k, 'cyl', .25, '0.00')}${c(k, 'ax', 1, '–')}`).join('')}</div>`; }
 function bindRx() { $$('.rxs input', panel).forEach(i => i.oninput = () => { const x = rx(); x[i.dataset.e] ||= {}; x[i.dataset.e][i.dataset.f] = i.value === '' ? null : +i.value; dirty = true; emit('rx'); }); }
@@ -207,21 +199,21 @@ function panel3d() {
     <h4>Thickness in this frame</h4><div class="results" id="fStats" style="grid-template-columns:auto 1fr 1fr"></div>
     <h4>Angle</h4><div class="seg" id="fAng">${[['auto', 'Auto'], ['q', '3D'], ['front', 'Front'], ['side', 'Side'], ['top', 'Top'], ['back', 'Back']].map(([v, l]) => `<button data-v="${v}" style="padding:10px 4px">${l}</button>`).join('')}</div><p class="muted small" style="margin:6px 0 0">Drag the glasses to turn them to any angle.</p>
     <h4>Frame type</h4><div class="seg" id="fKind">${[['full', 'Full rim'], ['half', 'Half rim'], ['rimless', 'Rimless']].map(([v, l]) => `<button data-k="${v}" class="${O.kind === v ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <h4>Rim width <b id="fRimV">${fmt(O.rim)} mm</b></h4><input type="range" id="fRim" min="0.8" max="6" step="0.2" value="${O.rim}">
-    <label class="fld">Frame colour<input type="color" id="fCol" value="${G.color}" style="width:100%;height:44px;border:1.5px solid var(--line);border-radius:10px;background:#fff"></label>
+    <h4>Rim width <b id="fRimV">${fmt(O.rim)} mm</b></h4><input type="range" id="fRim" min="1" max="6" step="0.2" value="${O.rim}">
+    <h4>Material</h4><div class="opts" id="fSty">${Object.entries(STYLES).map(([k, x]) => `<button class="opt ${O.style === k ? 'on' : ''}" data-y="${k}" style="min-height:0;flex-direction:row;align-items:center;gap:10px"><i style="width:24px;height:24px;border-radius:50%;flex:none;border:1px solid #0002;background:${x.tex ? 'radial-gradient(circle at 35% 35%,#d9973f,#7a3f12 55%,#1d0b04)' : x.kind === 'metal' ? `linear-gradient(135deg,#fff,${x.c} 45%,#8b7a5c)` : x.c || G.color}"></i><b>${x.n}</b></button>`).join('')}</div>
     <div class="row"><button class="btn" id="fFace">Show on the face →</button><button class="btn ghost" id="fBack">← Outline</button></div>
     <p class="muted small">Calculated from the prescription, PD, fitting height and the scanned lens shape. The lab's surfacing can differ by a few tenths of a millimetre.</p>`;
   bindRx(); angBar();
-  $('#fCmp').onchange = e => { O.cmp = e.target.checked; dirty = true; }; $('#fRim').oninput = e => { O.rim = +e.target.value; $('#fRimV').textContent = fmt(O.rim) + ' mm'; dirty = true; }; $('#fCol').oninput = e => { G.color = e.target.value; dirty = true; };
+  $('#fCmp').onchange = e => { O.cmp = e.target.checked; dirty = true; }; $('#fRim').oninput = e => { O.rim = +e.target.value; $('#fRimV').textContent = fmt(O.rim) + ' mm'; dirty = true; }; 
   $('#fFace').onclick = () => show('face'); $('#fBack').onclick = () => show('scan');
-  panel.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.i && b.closest('#fIdx')) { O.idx = +b.dataset.i; dirty = true; $$('#fIdx button').forEach(x => x.classList.toggle('on', x === b)); } if (b.dataset.k) { O.kind = b.dataset.k; dirty = true; $$('#fKind button').forEach(x => x.classList.toggle('on', x === b)); }
+  panel.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.i && b.closest('#fIdx')) { O.idx = +b.dataset.i; dirty = true; $$('#fIdx button').forEach(x => x.classList.toggle('on', x === b)); } if (b.dataset.y) { O.style = b.dataset.y; dirty = true; $$('#fSty button').forEach(x => x.classList.toggle('on', x === b)); } if (b.dataset.k) { O.kind = b.dataset.k; dirty = true; $$('#fKind button').forEach(x => x.classList.toggle('on', x === b)); }
     if (b.dataset.v && T) { const t = T.turn; if (b.dataset.v === 'auto') t.toggle(); else { t.auto = false; t.v = [0, 0]; t.view = b.dataset.v; t.to = new THREE.Quaternion().setFromEuler(new THREE.Euler(...ANG[b.dataset.v])); angBar(); } } };
 }
 function stats() {
-  const e = $('#fStats'); if (!e || !T.sets?.length) return; const g = T.sets[T.sets.length - 1], r = g.userData.res, s = T.sets.length > 1 ? T.sets[0].userData.res : null, noRx = !['R', 'L'].some(k => eyeRx(k).s || eyeRx(k).c);
+  const e = $('#fStats'); if (!e || !T.sets?.length) return; const g = T.sets[T.sets.length - 1], r = g.userData.res, s = T.sets.length > 1 ? T.sets[0].userData.res : null, none = noRx();
   const row = (l, f) => `<span class="k">${l}</span><span class="v">${fmt(r.R[f])}</span><span class="v">${fmt(r.L[f])}</span>`;
   const thin = s ? Math.round((1 - Math.max(r.R.max, r.L.max, r.R.tc, r.L.tc) / Math.max(s.R.max, s.L.max, s.R.tc, s.L.tc)) * 100) : 0;
-  e.innerHTML = `<span class="h">mm</span><span class="h">Right (OD)</span><span class="h">Left (OS)</span>${row('Nose side', 'na')}${row('Temple side', 'te')}${row('Thickest edge', 'max')}${row('Centre', 'tc')}${noRx ? '<span class="w">Enter the prescription to see the real thickness.</span>' : ''}${thin > 0 ? `<span class="w" style="color:var(--teal);font-size:14px;font-weight:700">${thin}% thinner than 1.50 in this frame</span>` : ''}`;
+  e.innerHTML = `<span class="h">mm</span><span class="h">Right (OD)</span><span class="h">Left (OS)</span>${row('Nose side', 'na')}${row('Temple side', 'te')}${row('Thickest edge', 'max')}${row('Centre', 'tc')}${none ? '<span class="w">Example with −4.00. Enter the prescription to see the real thickness.</span>' : ''}${thin > 0 ? `<span class="w" style="color:var(--teal);font-size:14px;font-weight:700">${thin}% thinner than 1.50 in this frame</span>` : ''}`;
 }
 
 /* ---------- 4. live on the face ---------- */
@@ -246,7 +238,7 @@ function drawFace() {
   const { w, h, d } = sizeCanvas(cvV), g = cvV.getContext('2d'), s = O.photo || vEl, iw = O.photo ? s.width : s.videoWidth, ih = O.photo ? s.height : s.videoHeight; g.fillStyle = '#120e26'; g.fillRect(0, 0, w, h); if (!iw) return;
   const k = (O.photo ? Math.min : Math.max)(w / iw, h / ih), ox = (w - iw * k) / 2, oy = (h - ih * k) / 2; g.drawImage(s, ox, oy, iw * k, ih * k);
   if (!O.photo && !busy) { busy = true; detectFace(vEl).then(r => live = r).catch(() => { }).finally(() => busy = false); }
-  if (dirty) { clear(T.face); T.gl = glasses(IDX[O.idx], .10); T.face.add(T.gl); T.sets = [T.gl]; T.face.add(T.occ); dirty = false; stats(); }
+  if (dirty) { clear(T.face); T.gl = glasses(IDX[O.idx], 2); T.face.add(T.gl); T.sets = [T.gl]; T.face.add(T.occ); dirty = false; stats(); }
   const W = cv3.clientWidth, H = cv3.clientHeight; if (T.w !== W || T.h !== H) { T.w = W; T.h = H; T.r.setSize(W, H, false); }
   Object.assign(T.ort, { left: 0, right: W, top: 0, bottom: -H }); T.ort.updateProjectionMatrix(); T.face.visible = !!(live?.lm && live.matrix);
   if (T.face.visible) {
@@ -254,7 +246,7 @@ function drawFace() {
     const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().fromArray(live.matrix)), pos = new THREE.Vector3((ox + (r.x + l.x) / 2 * iw * k) / d, -(oy + (r.y + l.y) / 2 * ih * k) / d, 0);
     if (!sm || O.photo) sm = { q, pos, sc }; else { sm.q.slerp(q, .45); sm.pos.lerp(pos, .55); sm.sc += (sc - sm.sc) * .3; }
     T.face.quaternion.copy(sm.q); T.face.position.copy(sm.pos); T.face.scale.setScalar(sm.sc); T.gl.position.set(-(m.pdL - m.pdR) / 2, -(m.ocR[1] + m.ocL[1]) / 2, 15);
-    T.gl.traverse(o => { if (o.isMesh && (o.userData.fr || o.material.isMeshPhysicalMaterial)) o.visible = O.showFrame; });
+    T.gl.traverse(o => { if (o.isMesh && o.userData.fr) o.visible = O.showFrame; });
   } else if (!O.photo) hint('Look at the camera', 'warn'); if (T.face.visible && !O.photo) hint('');
   T.r.render(T.b, T.ort);
 }
