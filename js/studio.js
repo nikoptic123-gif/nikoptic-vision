@@ -1,7 +1,8 @@
 // Lens Studio: coatings & tints on the customer's face, 3D lens thickness, vision simulator.
 import * as THREE from 'three';
-import { makeLens, makeShadow, placeShadow, Turn } from '../lib/lens3d.js?v=9';
-import { contour, bbox, fitLenses } from './lensfit.js';
+import { makeLens, makeShadow, placeShadow, Turn } from '../lib/lens3d.js?v=10';
+import { contour, bbox, fitLenses } from './lensfit.js?v=10';
+import { scanFx } from './scanfx.js?v=10';
 import { $, $$, state, camera, camError, detectStill, irisInfo, videoToCanvas, fileToCanvas, loadImage, sizeCanvas, clamp, fmt, esc, toast, on, dialog } from './core.js';
 
 let tab = 'face', active = false, raf = 0;
@@ -59,7 +60,7 @@ function boxesFrom(lm, w, h) {
   return { R: { r: mid - D / 2, l: mid - D / 2 - A, t: ir.R.c.y - .45 * B, b: ir.R.c.y + .55 * B }, L: { l: mid + D / 2, r: mid + D / 2 + A, t: ir.L.c.y - .45 * B, b: ir.L.c.y + .55 * B }, pR: ir.R.c, pL: ir.L.c };
 }
 async function photoFrom(canvas) {
-  const r = await detectStill(canvas);
+  const r = await scanFx($('#sStage'), canvas, async fx => { const q = await detectStill(canvas).catch(() => null); fx.points(q?.lm); await fx.beat(); return q; }, { title: 'Scanning the face…' });
   if (!r) { toast('No face found in that photo'); return; }
   state.photo = { url: canvas.toDataURL('image/jpeg', .9), w: canvas.width, h: canvas.height, lm: r.lm, ...boxesFrom(r.lm, canvas.width, canvas.height) };
   face = null; faceTab();

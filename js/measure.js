@@ -1,4 +1,5 @@
 // Centration measurement: capture → adjust points → report.
+import { scanFx } from './scanfx.js?v=10';
 import { $, $$, state, camera, camError, detectFace, detectStill, headPose, irisInfo, videoToCanvas, fileToCanvas, fitRect, sizeCanvas, clamp, fmt, esc, toast, saveToCustomer, emit, on } from './core.js';
 
 const IRIS_MM = 11.7;           // average horizontal visible iris diameter
@@ -123,9 +124,9 @@ $('#mFile').onchange = async e => { const f = e.target.files[0]; e.target.value 
 function flash() { const s = $('#mStage'); s.animate([{ background: '#fff' }, { background: '#120e26' }], 300); }
 
 async function usePhoto(img) {
-  leave(); hint('Finding pupils…');
+  leave(); hint(''); $('#mHint').style.opacity = 0;
   let r = null;
-  try { r = await detectStill(img); } catch { }
+  await scanFx($('#mStage'), img, async fx => { try { r = await detectStill(img); } catch { } fx.points(r?.lm); await fx.beat(); }, { title: 'Scanning the face…' }); $('#mHint').style.opacity = '';
   P = { img, w: img.width, h: img.height, lm: r?.lm || null, matrix: r?.matrix || null };
   try { P.clip = frontClip(img); } catch { P.clip = null; }
   autoPoints();
@@ -412,9 +413,9 @@ $('#sDone').onclick = () => { setStep(3); openReport(); };
 ['#sTh', '#sPo'].forEach(q => $(q).oninput = () => { sideResults(); draw(); });
 
 async function useSide(img) {
-  leave(); hint('Finding the eyes…');
+  leave(); hint(''); $('#mHint').style.opacity = 0;
   let r = null;
-  try { r = await detectStill(img); } catch { }
+  await scanFx($('#mStage'), img, async fx => { try { r = await detectStill(img); } catch { } fx.points(r?.lm); await fx.beat(); }, { title: 'Scanning the face…' }); $('#mHint').style.opacity = '';
   S = { img, w: img.width, h: img.height };
   const m = compute(), A = m ? m.A : 50, B = m ? m.B : 36;
   let th = 30;

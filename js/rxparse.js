@@ -33,10 +33,10 @@ export function parseSpeech(text) {
     const m = w.match(/^(\d+(?:\.\d+)?)°?$/); if (m) { const v = +m[1]; if (nums.length && m[1].includes('.') ) flush(); nums.push(m[1].includes('.') ? v + 1e-9 : v); } }
   flush(); return out;
 }
-export function parsePrinted(text) { // auto-refractor slips and typed prescriptions
+export function parsePrinted(text, conf = () => 100) { // auto-refractor slips and typed prescriptions
   const out = { R: {}, L: {}, notes: [] }; let eye = null; const fix = s => s.replace(/[Oo](?=[.,\d])/g, '0').replace(/,/g, '.').replace(/\s+/g, '').replace(/[−–—~]/g, '-');
   for (const ln of FA(text).split(/\n/)) {
-    const L = ln.trim(); if (/(^|[^a-z])(r|od|o\.d|right|<r>)(?![a-z])/i.test(L)) eye = 'R'; else if (/(^|[^a-z])(l|os|o\.s|left|<l>)(?![a-z])/i.test(L)) eye = 'L';
+    const L = ln.trim(); if (!L || conf(ln) < 62) continue; if (/(^|[^a-z])(r|od|o\.d|right|<r>)(?![a-z])/i.test(L)) eye = 'R'; else if (/(^|[^a-z])(l|os|o\.s|left|<l>)(?![a-z])/i.test(L)) eye = 'L';
     const m = L.match(/([+\-−–—~]\s?\d{1,2}[.,]\s?\d{2}|(?:0|O)[.,]00|pl(?:ano)?)\s*[|\/ ]*\s*([+\-−–—~]\s?\d{1,2}[.,]\s?\d{2}|(?:0|O)[.,]00)?\s*(?:[x×*@]|ax(?:is)?)?\s*(\d{1,3})?/i);
     if (m && eye && (m[2] || /sph|s\.?e|[+-]/i.test(L)) && !/p\.?d|add/i.test(L)) { out[eye].sph = q25(/^pl/i.test(m[1]) ? 0 : +fix(m[1])); if (m[2]) out[eye].cyl = q25(+fix(m[2])); if (m[3] && +m[3] <= 180) out[eye].ax = +m[3] || 180; }
     const a = L.match(/add[^\d+]*\+?\s?(\d[.,]\d{2})/i); if (a) { const v = q25(+fix(a[1])); if (eye && /r|l|od|os/i.test(L.split(/add/i)[0])) out[eye].add = v; else { out.R.add = v; out.L.add = v; } }

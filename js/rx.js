@@ -1,7 +1,9 @@
 // Order: prescription photo + voice + form, joined with the measurement and sent to Nikoptic.
 import { $, $$, state, camera, camError, videoToCanvas, fileToCanvas, esc, fmt, toast, on, emit, dialog, saveToCustomer, askCustomer, uid } from './core.js';
-import { parseSpeech, parsePrinted } from './rxparse.js';
-import { ORDER_API } from './config.js';
+import { scanFx } from './scanfx.js?v=10';
+import * as fa from './voice.js?v=10';
+import { parseSpeech, parsePrinted } from './rxparse.js?v=10';
+import { ORDER_API } from './config.js?v=10';
 
 const PROD = { 'EMAAR single vision': ['Version', 'Monopol', 'Multi', 'AI', 'VR'], 'RIVAL single vision': ['Power Remove', 'Remove'], 'EMAAR progressive': ['Fine', 'Better', 'Top', 'Max level', 'AI', 'VR', 'Office Pro'], 'RIVAL progressive': ['Normal', 'Grand', 'Pro'], 'RIVAL bifocal': ['S-28', 'Invisible'], 'EMAAR myopia control': ['Myotech 1', 'Myotech 2', 'Contrast', 'PRO', 'ZONES', 'PAL'] };
 const COAT = ['HC — Hard Coating', 'Natural Plus Carboniom', 'NANO — Anti-Reflective', 'LRC — Low Reflection', 'Anti-Glare Purple', 'NATURAL — Super Hydrophobic Plus', 'Night Vision', 'Dark Yellow'];
@@ -52,38 +54,62 @@ function problems() { const w = []; for (const k of ['R', 'L']) { const e = O[k]
   if (O.R.sph && O.L.sph && O.R.sph * O.L.sph < 0) w.push('One eye is plus and the other minus. Please check the signs.'); return w; }
 function warn() { const e = $('#oWarn'), w = problems(); if (e) e.innerHTML = Object.keys(O.R).length + Object.keys(O.L).length && w.length ? `<ul class="owarn">${w.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''; }
 function apply(r, src) { let n = 0; for (const k of ['R', 'L']) for (const f of ['sph', 'cyl', 'ax', 'add', 'pd', 'fit']) if (r[k][f] != null) { O[k][f] = r[k][f]; delete O[k]['_' + f]; touched[k + f] = 'new'; n++; }
-  if (r.pd) { for (const k of ['R', 'L']) { O[k].pd = r.pd / 2; delete O[k]._pd; touched[k + 'pd'] = 'new'; } n++; } if (n) { unok(); push(); render(); } else if (src) toast(src); return n; }
+  if (r.pd) { for (const k of ['R', 'L']) { O[k].pd = r.pd / 2; delete O[k]._pd; touched[k + 'pd'] = 'new'; } n++; } if (n) { const q = $(".onote", root); unok(); push(); render(); if (q) root.prepend(q); } else if (src) toast(src); return n; }
 
 /* ---------- voice ---------- */
 let lang = 'fa-IR'; try { lang = localStorage.getItem('nik.vlang') || lang; } catch { }
+function voiceFa() { // Persian runs on the device, so it works on iPhone and without Google
+  const base = JSON.stringify([O.R, O.L]); let heard = '';
+  rec = fa.listen({ text: t => { heard = t; [O.R, O.L] = JSON.parse(base); apply(parseSpeech(t)); micUI(t); },
+    progress: p => { loadP = p < 1 ? p : null; micUI(heard); }, level: v => { const b = $('#oMic'); if (b) b.style.setProperty('--lv', Math.min(1, v * 9).toFixed(2)); },
+    error: e => { console.error(e); toast(/NotAllowed|Permission/i.test(e.name + e.message) ? 'Allow the microphone in the browser.' : /NotFound/i.test(e.name) ? 'No microphone was found.' : 'Voice could not start. Check the internet connection and try again.'); },
+    end: () => { rec = null; loadP = null; if (heard.trim()) { [O.R, O.L] = JSON.parse(base); if (!apply(parseSpeech(heard))) toast('No prescription numbers were heard. Please try again.'); } micUI(); if (heard.trim()) { const h = $('#oHeard'); h.hidden = false; h.dir = 'auto'; h.textContent = heard; } } }); micUI('');
+}
+let loadP = null;
 function voice() {
-  if (rec) return stopVoice(); const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return toast('Voice input works in Chrome or Edge. Please type the numbers.');
+  if (rec) return stopVoice(); if (lang === 'fa-IR') return voiceFa(); const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return toast('Voice input works in Chrome or Edge. Please type the numbers.');
   const base = JSON.stringify([O.R, O.L]); let done = ''; rec = new SR(); rec.lang = lang; rec.continuous = true; rec.interimResults = true;
   rec.onresult = e => { let live = ''; done = ''; for (const r of e.results) r.isFinal ? done += r[0].transcript + ' ' : live += r[0].transcript; [O.R, O.L] = JSON.parse(base); apply(parseSpeech(done + live)); micUI(done + live); };
   rec.onerror = e => { const m = { 'not-allowed': 'Allow the microphone in the browser.', network: 'The browser\'s speech service is not reachable from this connection. Please type the numbers.', 'no-speech': 'Nothing was heard. Try again closer to the microphone.', 'language-not-supported': 'This language is not supported by the browser.' }[e.error]; if (m) toast(m); };
   rec.onend = () => { rec = null; micUI(); }; try { rec.start(); micUI(''); } catch { rec = null; }
 }
 function stopVoice() { rec?.stop(); }
-function micUI(t) { const b = $('#oMic'), h = $('#oHeard'); if (!b) return; b.classList.toggle('rec', !!rec); $('span', b).textContent = rec ? 'Listening… tap to stop' : 'Say the prescription'; if (rec) { h.hidden = false; h.dir = 'auto'; h.innerHTML = t ? esc(t) : (lang === 'fa-IR' ? '<i dir="rtl">مثلاً: راست، اسفر منفی دو و نیم، سیلندر منفی نیم، محور ۸۵، چپ …، پی‌دی ۶۲</i>' : '<i>e.g. right sphere minus two fifty, cylinder minus half, axis 85, left …, PD 62</i>'); } else if (t === undefined && h && !h.textContent) h.hidden = true; }
+function micUI(t) { const b = $('#oMic'), h = $('#oHeard'); if (!b) return; b.classList.toggle('rec', !!rec); $('span', b).textContent = rec ? 'Listening… tap to stop' : 'Say the prescription'; if (rec) { h.hidden = false; h.dir = 'auto'; h.innerHTML = (loadP != null ? `<b class="ld">Preparing Persian voice, only the first time: ${Math.round(loadP * 100)}%. You can already speak.</b>` : '') + (t ? esc(t) : (lang === 'fa-IR' ? '<i dir="rtl">مثلاً: راست، اسفر منفی دو و نیم، سیلندر منفی نیم، محور ۸۵، چپ …، پی‌دی ۶۲</i>' : '<i>e.g. right sphere minus two fifty, cylinder minus half, axis 85, left …, PD 62</i>')); } else if (t === undefined && h && !h.textContent) h.hidden = true; }
 
 /* ---------- prescription photo ---------- */
 function setPhoto(url) { photo = url; view = { z: 1, x: 0, y: 0, rot: 0 }; $('#oEmpty').hidden = !!url; $('#oBar').hidden = !url; img.hidden = !url; if (url) img.src = url; else img.removeAttribute('src'); place(); }
 function place() { img.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.z}) rotate(${view.rot}deg)`; }
 const toUrl = c => { const k = Math.min(1, 1500 / Math.max(c.width, c.height)), o = document.createElement('canvas'); o.width = c.width * k; o.height = c.height * k; o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); return o.toDataURL('image/jpeg', .85); };
-$('#oFile').onchange = $('#oFile2').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) setPhoto(toUrl(await fileToCanvas(f, 2200))); };
+$('#oFile').onchange = $('#oFile2').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) { setPhoto(toUrl(await fileToCanvas(f, 2200))); read(true); } };
 $('#oSnap').onclick = async () => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; try { await camera.attach(v); } catch (e) { return toast(camError(e)); }
-  const close = dialog(`<h3>Photograph the prescription</h3><div id="osB" style="aspect-ratio:4/3;background:#000;border-radius:12px;overflow:hidden"></div><div class="row"><button class="btn" id="osG">Capture</button><button class="btn ghost" id="osN">Cancel</button></div>`, el => { v.style.cssText = 'width:100%;height:100%;object-fit:contain'; el.querySelector('#osB').append(v); el.querySelector('#osN').onclick = () => { close(); camera.stop(); }; el.querySelector('#osG').onclick = () => { const c = videoToCanvas(v, 1920); close(); camera.stop(); setPhoto(toUrl(c)); }; }); };
+  const close = dialog(`<h3>Photograph the prescription</h3><div id="osB" style="aspect-ratio:4/3;background:#000;border-radius:12px;overflow:hidden"></div><div class="row"><button class="btn" id="osG">Capture</button><button class="btn ghost" id="osN">Cancel</button></div>`, el => { v.style.cssText = 'width:100%;height:100%;object-fit:contain'; el.querySelector('#osB').append(v); el.querySelector('#osN').onclick = () => { close(); camera.stop(); }; el.querySelector('#osG').onclick = () => { const c = videoToCanvas(v, 1920); close(); camera.stop(); setPhoto(toUrl(c)); read(true); }; }); };
 let dg = null; const pts = new Map();
 stage.addEventListener('pointerdown', e => { if (!photo || e.target.closest('button,label')) return; pts.set(e.pointerId, [e.clientX, e.clientY]); stage.setPointerCapture(e.pointerId); dg = null; });
 stage.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const p = pts.get(e.pointerId); if (pts.size === 1) { view.x += e.clientX - p[0]; view.y += e.clientY - p[1]; } pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()], D = Math.hypot(a[0] - b[0], a[1] - b[1]); if (dg) view.z = Math.min(8, Math.max(.6, view.z * D / dg)); dg = D; } place(); });
 const pu = e => { pts.delete(e.pointerId); dg = null; }; stage.addEventListener('pointerup', pu); stage.addEventListener('pointercancel', pu);
 stage.addEventListener('wheel', e => { if (!photo) return; e.preventDefault(); view.z = Math.min(8, Math.max(.6, view.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); place(); }, { passive: false });
 $('#oIn').onclick = () => { view.z = Math.min(8, view.z * 1.3); place(); }; $('#oOut').onclick = () => { view.z = Math.max(.6, view.z / 1.3); place(); }; $('#oRot').onclick = () => { view.rot = (view.rot + 90) % 360; place(); };
-$('#oRead').onclick = async () => { const b = $('#oRead'); b.disabled = true; b.textContent = 'Reading…';
-  try { const T = await import('../lib/ocr/tesseract.esm.min.js'), at = p => new URL('../lib/ocr/' + p, import.meta.url).href, w = await (T.createWorker || T.default.createWorker)('eng', 1, { workerPath: at('worker.min.js'), corePath: at('core.js'), langPath: at('').replace(/\/$/, ''), workerBlobURL: false });
-    await w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' }); const im = new Image(); im.src = photo; await im.decode(); const c = document.createElement('canvas'), sw = view.rot % 180, k = Math.max(1, 1600 / im.width); c.width = (sw ? im.height : im.width) * k; c.height = (sw ? im.width : im.height) * k; const g = c.getContext('2d'); g.filter = 'grayscale(1) contrast(1.35)'; g.translate(c.width / 2, c.height / 2); g.rotate(view.rot * Math.PI / 180); g.scale(k, k); g.drawImage(im, -im.width / 2, -im.height / 2);
-    const { data } = await w.recognize(c); await w.terminate(); window.__ocr = data.text; const n = apply(parsePrinted(data.text)); toast(n ? 'Read from the photo. Please check every number.' : 'No printed numbers found. For handwriting, say or type the numbers.'); }
-  catch (e) { console.error(e); toast('The text reader could not start.'); } b.disabled = false; b.textContent = 'Read printed text'; };
+$('#oRead').onclick = () => read(false);
+let reading = false, ocr = null;
+const engine = () => ocr ||= (async () => { const T = await import('../lib/ocr/tesseract.esm.min.js'), at = p => new URL('../lib/ocr/' + p, import.meta.url).href, w = await (T.createWorker || T.default.createWorker)('eng', 1, { workerPath: at('worker.min.js'), corePath: at('core.js'), langPath: at('').replace(/\/$/, ''), workerBlobURL: false }); await w.setParameters({ preserve_interword_spaces: '1' }); return w; })().catch(e => { ocr = null; throw e; });
+function ink(c) { // shadows out, ink black: each pixel against the average around it (works in every browser, unlike canvas filters)
+  const w = c.width, h = c.height, g = c.getContext('2d', { willReadFrequently: true }), im = g.getImageData(0, 0, w, h), d = im.data, I = new Float64Array((w + 1) * (h + 1)), R = Math.round(w / 40);
+  for (let y = 0; y < h; y++) { let s = 0; for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; s += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + s; } }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = Math.max(0, x - R), b = Math.min(w, x + R), e = Math.max(0, y - R), f = Math.min(h, y + R), m = (I[f * (w + 1) + b] - I[e * (w + 1) + b] - I[f * (w + 1) + a] + I[e * (w + 1) + a]) / ((b - a) * (f - e)), i = (y * w + x) * 4, v = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11, q = Math.max(0, Math.min(255, 255 - (m * .96 - v) * 6)); d[i] = d[i + 1] = d[i + 2] = q; }
+  g.putImageData(im, 0, 0); return c; }
+async function read(auto) {
+  if (reading || !photo) return; reading = true; const b = $('#oRead'), mine = photo; b.disabled = true; b.textContent = 'Reading…'; let res = null, err = null;
+  try { const im = new Image(); im.src = photo; await im.decode(); const c = document.createElement('canvas'), sw = view.rot % 180, k = Math.max(1, 1800 / Math.max(im.width, im.height)); c.width = (sw ? im.height : im.width) * k; c.height = (sw ? im.width : im.height) * k; const g = c.getContext('2d'); g.translate(c.width / 2, c.height / 2); g.rotate(view.rot * Math.PI / 180); g.scale(k, k); g.drawImage(im, -im.width / 2, -im.height / 2);
+    const show = document.createElement('canvas'); show.width = c.width; show.height = c.height; show.getContext('2d').drawImage(c, 0, 0);
+    await scanFx(stage, show, async () => { const w = await engine(); ink(c); for (const psm of ['6', '4', '11']) { await w.setParameters({ tessedit_pageseg_mode: psm }); const { data } = await w.recognize(c), r = parsePrinted(data.text, sure(data)); (window.__ocr ||= []).push([psm, data.confidence, data.text]); const n = score(r); if (n > (res ? score(res) : 0)) res = r; if (n >= 4) break; } }, { title: 'Reading the prescription…', doc: true });
+  } catch (e) { console.error(e); err = e; }
+  reading = false; b.disabled = false; b.textContent = 'Read printed text'; if (mine !== photo) return;
+  if (res && score(res) >= 2) { apply(res); note('ok', 'Read from the photo. Please compare every number with the prescription.'); }
+  else note('hand', err ? 'The text reader could not start. Please say or type the numbers.' : 'The numbers could not be read. Handwriting is not read automatically yet. Tap “Say the prescription” and read it aloud, or type the numbers.');
+}
+const score = r => ['R', 'L'].reduce((n, k) => n + ['sph', 'cyl', 'ax'].filter(f => r[k][f] != null).length, 0);
+const sure = d => { const L = (d.blocks || []).flatMap(b => b.paragraphs.flatMap(p => p.lines)); return t => { const l = (d.lines || L).find(x => x.text.trim() === t.trim()); return l ? l.confidence : d.confidence; }; };
+function note(c, t) { root.querySelector('.onote')?.remove(); const e = document.createElement('p'); e.className = 'onote ' + c; e.textContent = t; e.setAttribute('role', 'status'); root.prepend(e); }
 
 /* ---------- save, print, send ---------- */
 const clean = o => Object.fromEntries(Object.entries(o).filter(([k, v]) => k[0] !== '_' && v != null && v !== ''));

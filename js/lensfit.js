@@ -12,6 +12,19 @@ export function contour(p, N = 96, inset = 0) {
   }
   return pts;
 }
+// Lens shapes as smooth outlines in a -1..1 box (y down, +x = nose side). Every shape stays clean at any size.
+const mk = (n, f) => { const e = 2 / n, p = []; for (let i = 0; i < 96; i++) { const t = i / 96 * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); p.push(f(Math.sign(c) * Math.abs(c) ** e, Math.sign(s) * Math.abs(s) ** e)); }
+  const X = p.map(q => q[0]), Y = p.map(q => q[1]), l = Math.min(...X), r = Math.max(...X), a = Math.min(...Y), b = Math.max(...Y); return p.map(([x, y]) => [(x - l) / (r - l) * 2 - 1, (y - a) / (b - a) * 2 - 1]); };
+const up = y => Math.max(0, .5 - y / 2) ** 2, dn = y => Math.max(0, .5 + y / 2) ** 2;
+export const SHAPES = {
+  round: { n: 'Round', p: mk(2, (x, y) => [x, y]) },
+  panto: { n: 'Panto', p: mk(2.4, (x, y) => [x * (1 - .09 * y), y]) },
+  soft: { n: 'Soft square', p: mk(3, (x, y) => [x * (1 - .06 * y), y]) },
+  rect: { n: 'Rectangle', p: mk(4.6, (x, y) => [x * (1 - .04 * y), y]) },
+  way: { n: 'Wayfarer', p: mk(3.4, (x, y) => [x * (1 - .13 * y), y - .16 * -x * up(y)]) },
+  cat: { n: 'Cat-eye', p: mk(2.9, (x, y) => [x * (1 - .10 * y) - .10 * Math.max(0, -x) * up(y), y - .34 * -x * up(y)]) },
+  pilot: { n: 'Aviator', p: mk(2.7, (x, y) => [x * (1 - .05 * y) - .34 * Math.max(0, x) * dn(y), y + .16 * -x * dn(y)]) },
+};
 export const bbox = p => ({ l: p.cx - p.aL, r: p.cx + p.aR, t: p.cy - p.bT, b: p.cy + p.bB });
 export const fromBox = b => ({ cx: (b.l + b.r) / 2, cy: (b.t + b.b) / 2, aL: (b.r - b.l) / 2, aR: (b.r - b.l) / 2, bT: (b.b - b.t) / 2, bB: (b.b - b.t) / 2, n: 3.2 });
 
@@ -85,5 +98,6 @@ export function fitLenses(img, photo) {
   const fl2 = fit(L, pL, irisD, eyes?.[1], [mirror(fr, pR, pL)]), fr2 = fit(R, pR, irisD, eyes?.[0], [mirror(fl, pL, pR)]);
   if (fl2.score > fl.score) fl = fl2;
   if (fr2.score > fr.score) fr = fr2;
-  return { R: fr, L: fl };
+  const edge = (pts, cx, cy) => { let s = 0, n = 0; for (const [x, y] of pts) { let nx = x - cx, ny = y - cy; const m = Math.hypot(nx, ny) || 1; nx /= m; ny /= m; const a = Lm(x - nx * step, y - ny * step), b = Lm(x + nx * step, y + ny * step); if (isNaN(a) || isNaN(b)) continue; s += Math.min(60, Math.max(0, a - b)); n++; } return n > 40 ? s / n : 0; };
+  return { R: fr, L: fl, edge };
 }
