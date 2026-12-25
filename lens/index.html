@@ -28,6 +28,7 @@ button:focus-visible,input:focus-visible,label:focus-visible{outline:3px solid v
   <button data-go="photo-timing"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="5.5"/><circle cx="18" cy="12" r="3.5"/><path d="M18 10.3V12l1.1.8"/></svg><span>Timing</span></button>
   <button data-go="myopia"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2"/></svg><span>Myopia</span></button>
   <button data-go="thickness"><svg viewBox="0 0 24 24"><path d="M8 3.5c-2 2.5-2 14.5 0 17M8 3.5c3 .2 4.5 1 4.5 1.4v14.2c0 .4-1.5 1.2-4.5 1.4M16 5c-1.2 2-1.2 12 0 14M16 5c1.8.1 2.8.6 2.8.9v12.2c0 .3-1 .8-2.8.9"/></svg><span>Thickness</span></button>
+  <button data-go="articles"><svg viewBox="0 0 24 24"><path d="M5 4.5h10.5L19 8v11.5H5z"/><path d="M8.5 9h4M8.5 12.5h7M8.5 16h7"/></svg><span>Articles</span></button>
   <a href="https://nikoptic123-gif.github.io/nikoptic-vision/#measure"><svg viewBox="0 0 24 24"><circle cx="7" cy="13" r="3.5"/><circle cx="17" cy="13" r="3.5"/><path d="M10.5 13h3M7 6.5v2M17 6.5v2"/></svg><span>Measure</span></a>
   <a href="https://nikoptic123-gif.github.io/nikoptic-vision/#studio"><svg viewBox="0 0 24 24"><path d="M4 7.5C8 6 16 6 20 7.5c1.3.6 1.6 1.9 1.3 3.3-.5 3-2.6 6-6.3 6.5-2 .3-4 .3-6 0C5.3 16.8 3.2 13.8 2.7 10.8 2.4 9.4 2.7 8.1 4 7.5z"/><path d="M10.2 9.2c-.9 1.6-.9 4 0 5.6M13.8 9.2c.9 1.6.9 4 0 5.6"/></svg><span>Lens Studio</span></a>
   <div class="grow"></div>
@@ -43,7 +44,7 @@ button:focus-visible,input:focus-visible,label:focus-visible{outline:3px solid v
 #rail .on,#rail button:hover,#rail a:hover{background:#2c2160;color:#fff}#rail .on svg{stroke:#f49ad0}
 #rail .grow{flex:1}
 body{padding-left:var(--rw)}
-#view,#pt,#my,#th{left:var(--rw)!important;bottom:var(--rb)!important;width:auto!important;height:auto!important}
+#view,#pt,#my,#th,#art{left:var(--rw)!important;bottom:var(--rb)!important;width:auto!important;height:auto!important}
 #homeB,#ptHome,#wm2,#wm3{display:none!important}
 .lang{display:flex;gap:2px;background:var(--pan);border:1px solid var(--line);border-radius:99px;padding:3px;margin-inline:auto 12px}
 .lang button{border:0;background:none;border-radius:99px;padding:5px 12px;font-size:13px;font-weight:600;color:var(--mut)}
@@ -51,7 +52,7 @@ body{padding-left:var(--rw)}
 html[dir=rtl] body{font-family:Manrope,Vazirmatn,Tahoma,sans-serif}
 html[dir=rtl] #rail{left:auto;right:0}
 html[dir=rtl] body{padding-left:0;padding-right:var(--rw)}
-html[dir=rtl] #view,html[dir=rtl] #pt,html[dir=rtl] #my,html[dir=rtl] #th{left:0!important;right:var(--rw)!important}
+html[dir=rtl] #view,html[dir=rtl] #pt,html[dir=rtl] #my,html[dir=rtl] #th,html[dir=rtl] #art{left:0!important;right:var(--rw)!important}
 html[dir=rtl] input[type=range]{direction:ltr}
 #rail{overflow-y:auto;scrollbar-width:none}#rail::-webkit-scrollbar{display:none}
 @media(min-width:701px) and (max-height:760px){#rail button,#rail a{min-height:54px;padding:6px 2px;gap:2px}#rail .brand{margin-bottom:4px}}
@@ -265,6 +266,49 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--b3);touch-a
 .thticks{display:flex;justify-content:space-between;font-size:11.5px;color:#43506b;direction:ltr}
 @media(max-width:900px){.throw,.throw.n3{--n:2;--w:240px}.throw.n2{--w:300px}.throw.n1{--n:1;--w:340px}}@media(max-width:700px){.thctl{width:100%;gap:8px}.thg{width:100%;flex-direction:column;align-items:flex-start;gap:4px}.thg .chips{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none}.thg .chip{flex:none;min-height:40px;padding:6px 13px}}
 </style>
+<section id="art" hidden>
+  <div class="vtop"><button class="ib" id="artBk" hidden aria-label="Back to articles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Articles</h2><div class="lang" role="group" aria-label="Language"><button data-lang="en">EN</button><button data-lang="fa">فارسی</button><button data-lang="ar">العربية</button></div></div>
+  <div class="artb" id="artB"></div>
+</section>
+<style>
+#art{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);overflow:hidden;z-index:1}
+#art .vtop{min-height:64px}#art .vtop h2{margin:0 8px;font-size:20px}#art .vtop .lang{margin:0;flex:none}
+html[dir=rtl] #artBk svg{transform:scaleX(-1)}
+.artb{overflow:auto;flex:1;padding:22px clamp(16px,4vw,48px) 60px;overscroll-behavior:contain}
+.artf{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.artg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:28px 22px}
+.artc{align-self:start;border:0;background:none;padding:0;text-align:start;display:block;border-radius:14px}
+.artc img{width:100%;height:auto;aspect-ratio:1032/256;object-fit:cover;border-radius:12px;display:block;background:var(--pan)}
+.artc b{display:block;font-size:17px;font-weight:700;line-height:1.35;margin:12px 0 4px}
+.artc span{color:var(--mut);font-size:14.5px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.artp .artm{margin-bottom:22px}
+.artc small,.artm{color:var(--mut);font-size:13px;display:block;margin-top:6px}
+.artc:hover b{color:var(--b2)}
+.artp{max-width:760px;margin:0 auto}
+.artp>img{width:100%;height:auto;border-radius:14px;display:block;background:var(--pan)}
+.artp h1{font-size:clamp(25px,3.4vw,36px);line-height:1.3;margin:22px 0 6px;font-weight:800;text-wrap:balance}
+.artp .sub{font-size:18px;color:var(--mut);margin:0 0 10px;line-height:1.6}
+.artp h2{font-size:22px;line-height:1.4;margin:38px 0 8px;text-wrap:balance}.artp h3{font-size:18px;margin:26px 0 6px;line-height:1.5}.artp h4{font-size:15px;margin:16px 0 2px;color:var(--mut)}
+.artp p{margin:0 0 14px;font-size:16.5px;line-height:1.75}
+html[dir=rtl] .artp p,html[dir=rtl] .artp li{line-height:2}
+.artp ul{margin:6px 0 18px;padding:0;list-style:none;display:grid;gap:7px}
+.artp li{position:relative;padding-inline-start:26px;font-size:16px;line-height:1.65}
+.artp li::before{content:"";position:absolute;inset-inline-start:4px;top:.68em;width:7px;height:7px;border-radius:50%;background:var(--b2)}
+html[dir=rtl] .artp li::before{top:.86em}
+.artp .ck li::before{width:11px;height:6px;border-radius:0;background:none;border:solid var(--b2);border-width:0 0 2px 2px;transform:rotate(-45deg);top:.55em}
+html[dir=rtl] .artp .ck li::before{top:.75em}
+.artp .key{background:var(--pan);border-radius:16px;padding:18px 22px;margin:22px 0}.artp .key h2{margin:0 0 8px;font-size:18px}.artp .key ul{margin:0}
+@media(min-width:900px){.artp .key ul{grid-template-columns:1fr 1fr;column-gap:26px}}
+.artp .nt{background:var(--pan);border-radius:14px;padding:14px 18px;margin:18px 0}
+.artp .chipz{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}.artp .chipz span{background:var(--pan);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:14.5px}
+.artp dl{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);margin:8px 0 20px;border-top:1px solid var(--line)}.artp dt,.artp dd{margin:0;padding:10px 4px;border-bottom:1px solid var(--line);font-size:15.5px}.artp dt{color:var(--mut)}.artp dd{font-weight:600}
+.artp .cz{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:18px 24px;margin:18px 0 22px}.artp .cz h3{margin:0 0 4px;font-size:16.5px}.artp .cz p{font-size:15.5px;margin:0}
+.artp .tw{overflow-x:auto;margin:10px 0 22px}.artp table{border-collapse:collapse;min-width:560px;width:100%;font-size:14.5px;line-height:1.6}.artp th,.artp td{text-align:start;vertical-align:top;padding:10px 8px;border-bottom:1px solid var(--line)}.artp th{color:var(--mut);font-weight:600}
+.artp .fx{text-align:center;font:italic 22px/1.4 Georgia,serif;direction:ltr;margin:6px 0 16px}
+.artn .cta{background:#1d1640;color:#fff}.artn .cta.ghost{background:none;color:var(--ink);border:1px solid var(--line)}:root[data-theme=dark] .artn .cta:not(.ghost){background:var(--ink);color:var(--bg)}
+.artn{display:flex;gap:10px;flex-wrap:wrap;margin:34px 0 0;padding-top:22px;border-top:1px solid var(--line)}
+@media(max-width:700px){#art .vtop h2{font-size:17px}.artb{padding-top:16px}.artp dl{grid-template-columns:1fr 1fr}}
+</style>
 <section id="my" hidden>
   <div class="vtop"><h2>Myopia Control</h2></div>
   <div class="myb" id="myB"></div>
@@ -391,6 +435,7 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--b3);touch-a
 const $=s=>document.querySelector(s);
 /* ---------- languages: English / فارسی / العربية ---------- */
 const I18N={
+'Articles':['مقاله‌ها','المقالات'],'Back to articles':['بازگشت به مقاله‌ها','العودة إلى المقالات'],'Read about every EMAAR and RIVAL lens design':['آشنایی با هر دیزاین عدسی EMAAR و RIVAL','تعرّف على كل تصميم لعدسات EMAAR و RIVAL'],
 "Home":["خانه","الرئيسية"],"Lens Demo":["نمایش لنز","عرض العدسات"],"Timing":["زمان‌بندی","التوقيت"],"Measure":["اندازه‌گیری","القياس"],"Lens Studio":["استودیو لنز","استوديو العدسات"],"Vision Center":["ویژن سنتر","مركز الرؤية"],"Customers":["مشتریان","العملاء"],"Main":["منو","القائمة"],"Language":["زبان","اللغة"],
 "Welcome":["خوش آمدید","مرحباً"],"Open Vision Center":["باز کردن ویژن سنتر","فتح مركز الرؤية"],"See the lens before you buy it.":["لنز را قبل از خرید ببینید.","شاهد العدسة قبل أن تشتريها."],
 "Turn on the camera and show customers the difference between EMAAR lenses in the real world. Every effect appears only inside the lens.":["دوربین را روشن کنید و تفاوت لنزهای EMAAR را در دنیای واقعی به مشتری نشان دهید. همه‌ی افکت‌ها فقط داخل لنز دیده می‌شوند.","شغّل الكاميرا وأظهر للعملاء الفرق بين عدسات EMAAR في العالم الحقيقي. تظهر كل التأثيرات داخل العدسة فقط."],
@@ -452,7 +497,7 @@ const trObs=new MutationObserver(ms=>{trObs.disconnect();for(const m of ms){if(m
 function obsOn(){trObs.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:TA})}
 function setLang(l){LANG=l;try{localStorage.setItem('nikLang',l)}catch(e){}const h=document.documentElement;h.lang=l;h.dir=l=='en'?'ltr':'rtl';
  document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang==l));const lb=document.querySelector('#langB span');if(lb)lb.textContent=LANGS.find(x=>x[0]==l)[2];
- trObs.disconnect();trNode(document.body);obsOn();if(typeof renderPanels=='function'&&!document.querySelector('#view').hidden)renderPanels();if(typeof ptRender=='function'&&!document.querySelector('#pt').hidden)ptRender();if(typeof myRender=='function'&&!document.querySelector('#my').hidden)myRender();if(typeof thRender=='function'&&!document.querySelector('#th').hidden)thRender();}
+ trObs.disconnect();trNode(document.body);obsOn();if(typeof renderPanels=='function'&&!document.querySelector('#view').hidden)renderPanels();if(typeof ptRender=='function'&&!document.querySelector('#pt').hidden)ptRender();if(typeof myRender=='function'&&!document.querySelector('#my').hidden)myRender();if(typeof thRender=='function'&&!document.querySelector('#th').hidden)thRender();if(typeof artRender=='function'&&!document.querySelector('#art').hidden)artRender(1);}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(b){setLang(b.dataset.lang);return}if(e.target.closest('#langB')){const i=LANGS.findIndex(x=>x[0]==LANG);setLang(LANGS[(i+1)%3][0])}});
 const L3=o=>o[LANG]||o.en;
 
@@ -590,6 +635,23 @@ function myPat(k){const g='url(#nG)';let h='<svg viewBox="0 0 120 120" aria-hidd
  else if(k=='zones'){h+=`<ellipse cx="60" cy="58" rx="13" ry="10" fill="none" stroke="#343994" stroke-width="2"/><path d="M14 60C20 30 100 30 106 60" fill="none" stroke="#952292" stroke-width="10" opacity=".35"/><path d="M14 64C24 96 96 96 106 64" fill="none" stroke="#e31e8f" stroke-width="12" opacity=".35"/>`}
  else if(k=='pal'){h+=`<path d="M52 38C52 60 50 70 46 92M68 38C68 60 70 70 74 92" fill="none" stroke="${g}" stroke-width="2.5"/><ellipse cx="60" cy="34" rx="18" ry="10" fill="none" stroke="#343994" stroke-width="2"/><ellipse cx="60" cy="96" rx="20" ry="10" fill="#e31e8f" opacity=".25"/><path d="M14 52C18 38 30 30 40 28M106 52C102 38 90 30 80 28" stroke="#952292" stroke-width="8" opacity=".3" fill="none"/>`}
  return h+'</svg>'}
+/* ---------- articles (from the Nikoptic blog, in three languages) ---------- */
+let ARTS=null,artF='all',artTop=0,artWas='';
+const ARTC=[['all',P2('All','همه','الكل')],['prog',P2('Progressive','تدریجی','المتدرّجة')],['single',P2('Single vision','تک‌دید','أحادية الرؤية')],['life',P2('Lifestyle','لایف‌استایل','نمط الحياة')],['app',P2('Fitting','فیتینگ','القياس')]];
+const ARTL={2025:0,1005:2,1004:3,1007:4,1008:5};
+const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function artRender(keep){const box=$('#artB'),id=+location.hash.split('/')[1]||0,T=o=>esc(L3(o));
+ if(!ARTS){box.innerHTML='<p class="note">'+T(P2('Loading…','در حال بارگذاری…','جارٍ التحميل…'))+'</p>';if(ARTS===null){ARTS=0;fetch('a/articles.json?v=1').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{ARTS=j;artRender()}).catch(()=>{ARTS=null;box.innerHTML='<p class="note">'+T(P2('The articles could not be loaded. Check the connection and open this page again.','مقاله‌ها بارگذاری نشد. اینترنت را بررسی کنید و دوباره این صفحه را باز کنید.','تعذّر تحميل المقالات. تحقق من الاتصال وافتح الصفحة مرة أخرى.'))+'</p>'})}return}
+ const loc={en:'en-GB',fa:'fa-IR-u-ca-persian',ar:'ar-EG'}[LANG],dt=a=>new Date(a.d+'T12:00').toLocaleDateString(loc,{day:'numeric',month:'long',year:'numeric'}),cat=a=>T(ARTC.find(c=>c[0]==a.c)[1]);
+ const a=ARTS.find(x=>x.id==id),st=box.scrollTop;$('#artBk').hidden=!a;if(a&&artWas=='')artTop=st;
+ if(!a){box.innerHTML='<div class="artf">'+ARTC.map(c=>`<button class="chip${artF==c[0]?' on':''}" data-af="${c[0]}" aria-pressed="${artF==c[0]}">${T(c[1])}</button>`).join('')+'</div><div class="artg">'+ARTS.filter(x=>artF=='all'||x.c==artF).map(x=>{const h=x.b[0][0]=='head'?x.b[0]:null,s=h?h[2]||h[1]:x.b[0][1];return `<button class="artc" data-open="articles/${x.id}"><img src="a/art/${x.id}.webp" alt="" loading="lazy" width="1032" height="256"><b>${T(x.t)}</b><span>${T(s)}</span><small>${cat(x)} · ${dt(x)}</small></button>`}).join('')+'</div>';box.scrollTop=keep?st:artWas?artTop:0;artWas='';return}
+ const li=(l,c)=>`<ul${c?' class="ck"':''}>${l.map(o=>`<li>${T(o)}</li>`).join('')}</ul>`;
+ const B=b=>({head:()=>`<h1>${T(b[1])}</h1>${b[2]?`<p class="sub">${T(b[2])}</p>`:''}<small class="artm">${cat(a)} · ${dt(a)}</small>`,keys:()=>`<div class="key"><h2>${T(b[1])}</h2>${li(b[2])}</div>`,h2:()=>`<h2>${T(b[1])}</h2>`,h3:()=>`<h3>${T(b[1])}</h3>`,h4:()=>`<h4>${T(b[1])}</h4>`,p:()=>`<p>${T(b[1])}</p>`,note:()=>`<p class="nt">${T(b[1])}</p>`,fx:()=>`<div class="fx">${esc(b[1])}</div>`,ul:()=>li(b[1],b[2]),chips:()=>`<div class="chipz">${b[1].map(o=>`<span>${T(o)}</span>`).join('')}</div>`,spec:()=>`<dl>${b[1].map(r=>`<dt>${T(r[0])}</dt><dd>${T(r[1])}</dd>`).join('')}</dl>`,cards:()=>`<div class="cz">${b[1].map(r=>`<div><h3>${T(r[0])}</h3><p>${T(r[1])}</p></div>`).join('')}</div>`,table:()=>`<div class="tw"><table>${b[1].map((r,i)=>`<tr>${r.map(o=>i?`<td>${T(o)}</td>`:`<th>${T(o)}</th>`).join('')}</tr>`).join('')}</table></div>`})[b[0]]();
+ const go=a.c=='prog'||a.c=='single'?a.c:'',nx=ARTS[(ARTS.indexOf(a)+1)%ARTS.length];
+ box.innerHTML=`<article class="artp"><img src="a/art/${a.id}.webp" alt="" width="1032" height="256">${a.b[0][0]=='head'?'':`<h1>${T(a.t)}</h1><small class="artm">${cat(a)} · ${dt(a)}</small>`}${a.b.map(B).join('')}<div class="artn">${go?`<button class="cta" data-open="${go}"${a.id in ARTL?` data-lt="${ARTL[a.id]}"`:''}>${T(P2('See it in the Lens Demo','دیدن در دموی عدسی','شاهدها في عرض العدسات'))}</button>`:''}<button class="cta ghost" data-open="articles/${nx.id}">${T(P2('Next article','مقاله بعدی','المقال التالي'))}</button></div></article>`;
+ box.scrollTop=keep?st:0;artWas=a.id}
+$('#artB').addEventListener('click',e=>{const b=e.target.closest('[data-af]');if(b){artF=b.dataset.af;artRender()}const l=e.target.closest('[data-lt]');if(l&&typeof ST!='undefined'){ST.life.lt=+l.dataset.lt;seen.life=0}});
+$('#artBk').onclick=()=>{location.hash='articles'};
 function myRender(){const T=o=>L3(o),sec=(i,h,s,body)=>`<section class="mysec"><div class="myh"><span class="myn">${i}</span><div><h3>${h}</h3><small>${s}</small></div></div>${body}</section>`;
  let h=`<div class="myhero"><b class="em">EMAAR</b><h2>${T(P2('Specialized Myopia Control Lenses','عدسی‌های تخصصی کنترل مایوپیا','عدسات متخصصة للتحكم بقصر النظر'))}</h2><p>${T(P2('Complete clinical and dispensing guide · 6 models: 3 semi-finished + 3 freeform designs','راهنمای جامع بالینی و دیسپنسینگ · سبد محصول ۶ مدل تخصصی: ۳ مدل نیم‌ساخت + ۳ مدل طراحی‌شده‌ی فری‌فرم'))}</p></div>`;
  MYS.forEach((g,gi)=>{h+=sec(gi+1,T(g.h),g.s,`<p class="mynote">${T(g.note)}</p><div class="mycards">${g.items.map(it=>`<article class="mycard"><img class="myimg" src="a/myo/${({rings11:"myotech1",rings13:"myotech2",dots:"contrast"})[it.pat]||it.pat}.webp" alt="${it.n}" loading="lazy"><h4>${it.n}</h4><span class="mytag">${T(it.t)}</span><dl>${it.rows.map(r=>`<dt>${T(r[0])}</dt><dd>${T(r[1])}</dd>`).join('')}</dl></article>`).join('')}</div>`)});
@@ -729,7 +791,7 @@ sport:`<path d="M5 28C15 12 57 12 67 28C62 37 50 40 36 36.5C22 40 10 37 5 28Z" $
 ar:lensI(`<path d="M36 15.5C36 15.5 30.5 22.5 30.5 27C30.5 30.4 33 33 36 33C39 33 41.5 30.4 41.5 27C41.5 22.5 36 15.5 36 15.5Z" ${A}/>`),
 blue:lensI(`<path d="M17 20L29 24M17 28H29M17 36L29 32" stroke="#3f6fdf" stroke-width="1.6" stroke-linecap="round" opacity=".85"/><path d="M34 17V35" ${A}/>`)};
 const icon=id=>`<svg viewBox="0 0 72 54" fill="none" aria-hidden="true">${INNER[id]}</svg>`;
-$('#tiles').innerHTML=MODS.map(m=>`<button class="tile" data-open="${m.id}">${icon(m.id)}<span><b>${m.t}</b><small>${m.d}</small></span></button>`).join('')+`<button class="tile" data-open="photo-timing"><svg viewBox="0 0 72 54" fill="none" aria-hidden="true"><circle cx="25" cy="27" r="13" ${K}/><circle cx="25" cy="27" r="13" fill="url(#nT)"/><circle cx="52" cy="27" r="9" ${A}/><path d="M52 22v5l3 2" ${A}/></svg><span><b>Photochromic timing</b><small>Darkening and fading clock with a side-by-side comparison</small></span></button><button class="tile" data-open="myopia"><svg viewBox="0 0 72 54" fill="none" aria-hidden="true"><circle cx="36" cy="27" r="20" ${K}/><circle cx="36" cy="27" r="13" ${A} stroke-dasharray="2 3"/><circle cx="36" cy="27" r="5" ${A}/></svg><span><b>Myopia Control</b><small>EMAAR myopia lenses, clinical protocol and fitting</small></span></button><button class="tile" data-open="thickness"><svg viewBox="0 0 72 54" fill="none" aria-hidden="true"><path d="M24 6c-5 6-5 36 0 42M24 6c8 .5 11 2 11 3v36c0 1-3 2.5-11 3" ${K}/><path d="M48 10c-3 5-3 29 0 34M48 10c5 .3 7 1.5 7 2.2v29.6c0 .7-2 1.9-7 2.2" ${A}/></svg><span><b>Lens Thickness</b><small>Compare 1.50, 1.61, 1.67 and 1.74 side by side</small></span></button>`;
+$('#tiles').innerHTML=MODS.map(m=>`<button class="tile" data-open="${m.id}">${icon(m.id)}<span><b>${m.t}</b><small>${m.d}</small></span></button>`).join('')+`<button class="tile" data-open="photo-timing"><svg viewBox="0 0 72 54" fill="none" aria-hidden="true"><circle cx="25" cy="27" r="13" ${K}/><circle cx="25" cy="27" r="13" fill="url(#nT)"/><circle cx="52" cy="27" r="9" ${A}/><path d="M52 22v5l3 2" ${A}/></svg><span><b>Photochromic timing</b><small>Darkening and fading clock with a side-by-side comparison</small></span></button><button class="tile" data-open="myopia"><svg viewBox="0 0 72 54" fill="none" aria-hidden="true"><circle cx="36" cy="27" r="20" ${K}/><circle cx="36" cy="27" r="13" ${A} stroke-dasharray="2 3"/><circle cx="36" cy="27" r="5" ${A}/></svg><span><b>Myopia Control</b><small>EMAAR myopia lenses, clinical protocol and fitting</small></span></button><button class="tile" data-open="thickness"><svg viewBox="0 0 72 54" fill="none" aria-hidden="true"><path d="M24 6c-5 6-5 36 0 42M24 6c8 .5 11 2 11 3v36c0 1-3 2.5-11 3" ${K}/><path d="M48 10c-3 5-3 29 0 34M48 10c5 .3 7 1.5 7 2.2v29.6c0 .7-2 1.9-7 2.2" ${A}/></svg><span><b>Lens Thickness</b><small>Compare 1.50, 1.61, 1.67 and 1.74 side by side</small></span></button><button class="tile" data-open="articles"><svg viewBox="0 0 72 54" fill="none" aria-hidden="true"><path d="M22 7H43L51 15V47H22Z" ${K}/><path d="M29 20H37M29 28H44M29 36H44" ${A}/></svg><span><b>Articles</b><small>Read about every EMAAR and RIVAL lens design</small></span></button>`;
 $('#mods').innerHTML=MODS.map(m=>`<button data-open="${m.id}" id="mb-${m.id}">${icon(m.id)}${m.t}</button>`).join('');
 
 /* ---------- UI ---------- */
@@ -772,8 +834,8 @@ $('#ctlP').addEventListener('input',e=>{const r=e.target.closest('[data-r]');if(
 let lastMod='single';
 $('#rail').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;if(g=='lens')location.hash=lastMod;else if(g)location.hash=g;else{location.hash='';history.replaceState(null,'',location.pathname+location.search);show()}});
 function show(){
- const id=location.hash.slice(1),m=MODS.find(x=>x.id==id),pt=id=='photo-timing',my=id=='myopia',th=id=='thickness';$('#my').hidden=!my;if(my)myRender();$('#th').hidden=!th;if(th)thRender();
- $('#home').hidden=!!m||pt||my||th;if(m)lastMod=m.id;document.querySelectorAll('#rail [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go==(m?'lens':pt?'photo-timing':my?'myopia':th?'thickness':'')));$('#view').hidden=!m;$('#pt').hidden=!pt;document.documentElement.classList.toggle('app',!!m||pt||my||th);
+ const id=location.hash.slice(1),m=MODS.find(x=>x.id==id),pt=id=='photo-timing',my=id=='myopia',th=id=='thickness',at=/^articles(\/|$)/.test(id);$('#art').hidden=!at;if(at)artRender();$('#my').hidden=!my;if(my)myRender();$('#th').hidden=!th;if(th)thRender();
+ $('#home').hidden=!!m||pt||my||th||at;if(m)lastMod=m.id;document.querySelectorAll('#rail [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go==(m?'lens':pt?'photo-timing':my?'myopia':th?'thickness':at?'articles':'')));$('#view').hidden=!m;$('#pt').hidden=!pt;document.documentElement.classList.toggle('app',!!m||pt||my||th||at);
  if(pt)ptOpen();else ptStop();
  if(m){cur=m;if(!started){started=true;startCam()}if(m.scene&&!seen[m.id])setScene(m.scene);else if(!scOk(scene,m.id)){pondWas=scene=='pond';setScene(pondWas?'coast':'day')}else if(m.id=='polar'&&pondWas){pondWas=false;setScene('pond')}seen[m.id]=1;renderPanels()}
 }
