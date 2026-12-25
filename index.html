@@ -6,7 +6,7 @@
 <title>Nikoptic Vision Center</title>
 <link rel="icon" href="img/symbol.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=10">
+<link rel="stylesheet" href="css/app.css?v=11">
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 </head>
 <body>
@@ -48,6 +48,7 @@
         <button class="tile" data-go="frame"><b>Frame 3D</b><span>Scan the customer's own frame with the camera and see the real lens thickness inside it, also live on the face.</span></button>
         <button class="tile" data-go="order"><b>Prescription &amp; order</b><span>Photograph the prescription, say the numbers in Persian or English, and prepare the order for Nikoptic.</span></button>
         <button class="tile" data-go="records"><b>Customers</b><span>Every measurement and photo saved on this device, ready to print or export.</span></button>
+        <a class="tile" href="lens/#articles"><b>Articles</b><span>Every EMAAR and RIVAL lens design explained, in Persian, English and Arabic.</span></a>
       </div>
     </section>
 
@@ -123,7 +124,7 @@
       <div class="split">
         <div class="stage" id="fStage">
           <canvas id="fPhoto" hidden></canvas><canvas id="fVid" hidden></canvas><canvas id="f3d" hidden></canvas>
-          <div id="fLabels" class="labels"></div><div id="fHint" class="hint" hidden></div>
+          <div id="fLabels" class="labels"></div><div id="fLab" hidden></div><div id="fHint" class="hint" hidden></div>
           <div id="fEmpty" class="empty"><p>Scan a frame: worn by the customer, or alone in front of a plain background.</p><div class="row" style="justify-content:center"><button class="btn" id="fSnap">Open camera</button><label class="btn ghost file" style="color:var(--navy)">Upload photo<input type="file" id="fFile" accept="image/*"></label><button class="btn ghost" id="fUse">Use measured photo</button></div></div>
         </div>
         <aside class="panel" id="fPanel"></aside>
@@ -160,6 +161,6 @@
 <div id="report" class="overlay" hidden><div class="sheet" id="reportBody"></div></div>
 <div id="toast"></div>
 
-<script type="module" src="js/main.js?v=10"></script>
+<script type="module" src="js/main.js?v=11"></script>
 </body>
 </html>
