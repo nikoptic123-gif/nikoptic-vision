@@ -237,7 +237,6 @@ html,body,button,input,select,textarea{font-family:Manrope,"Segoe UI",system-ui,
 .wlist{position:relative;border-radius:14px;background:#f5f3fa;overflow:hidden}.wlist::before{content:"";position:absolute;left:4px;right:4px;top:88px;height:44px;border-radius:10px;background:#fff;box-shadow:0 0 0 1.5px var(--teal)}
 .wlist ul{position:relative;margin:0;list-style:none;height:220px;padding:88px 0;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask:linear-gradient(transparent,#000 34%,#000 66%,transparent);mask:linear-gradient(transparent,#000 34%,#000 66%,transparent);outline:0;cursor:grab;user-select:none;-webkit-user-select:none}.wlist ul::-webkit-scrollbar{display:none}.wcol:focus-within .wlist{box-shadow:0 0 0 2px var(--line)}
 .wlist li{height:44px;line-height:44px;scroll-snap-align:center;font-size:19px;color:var(--mut);font-variant-numeric:tabular-nums;font-weight:500}.wlist li.on{font-size:23px;font-weight:700;color:var(--navy)}
-.wcol.minus li.on:not([data-i="0"])::before{content:"−"}.wcol:not(.minus):has(.wsg [data-sg]) li.on:not([data-i="0"])::before{content:"+"}
 .wnote{min-height:20px;margin:10px 0 4px;font-size:14px;color:#a13a00;text-align:center}.wfoot{display:flex;gap:10px}.wfoot .btn{flex:1;min-height:52px}
 @media(max-width:700px){#wheel{place-items:end center}.wbox{width:100%;border-radius:20px 20px 0 0;padding:14px 12px calc(14px + env(safe-area-inset-bottom))}.wcols{gap:6px}.wlist li.on{font-size:21px}.wlist li{font-size:18px}}
 /* mirror colours */
