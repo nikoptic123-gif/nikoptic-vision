@@ -325,6 +325,7 @@ html[dir=rtl] .artp .ck li::before{top:.75em}
 .myb{overflow:auto;flex:1;padding:0 0 40px}
 .myhero{background:#1d1640;color:#fff;padding:36px 48px 40px;border-bottom:6px solid transparent;border-image:var(--grad) 1;background-image:radial-gradient(circle at 85% 40%,#e31e8f40 0,transparent 40%)}
 .myhero .em{font-size:44px;font-weight:800;letter-spacing:1px;color:#ff3b4a;display:block;line-height:1}
+.myhero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px 28px;align-items:center;padding-block:20px;overflow:hidden}.myfx{margin:0;min-width:0}.myfx canvas{-webkit-mask:linear-gradient(90deg,transparent,#000 16%),linear-gradient(transparent,#000 14%,#000 86%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 16%),linear-gradient(transparent,#000 14%,#000 86%,transparent);mask-composite:intersect;display:block;width:100%;height:clamp(230px,27vw,340px)}.myfx figcaption{min-height:2.9em;margin-top:2px;text-align:center;color:#d9d3ee;font-size:14px;line-height:1.45;text-wrap:balance;transition:opacity .22s}
 .myhero h2{margin:6px 0 6px;font-size:clamp(22px,2.6vw,32px)}.myhero p{margin:0;color:#c7c0e0}
 .mysec{padding:26px 48px 4px}
 .myh{display:flex;align-items:center;gap:14px;background:linear-gradient(90deg,#343994,#2c2160);color:#fff;border-radius:999px;padding:8px 22px 8px 8px}
@@ -347,6 +348,7 @@ html[dir=rtl] .artp .ck li::before{top:.75em}
 .mystep small{color:var(--mut);font-size:13.5px;line-height:1.5}
 .mysteps.fu .mystep{background:#343994;color:#fff;border:0}.mysteps.fu .mystep small{color:#d9d4f5}.mysteps.fu .mystep span{background:#fff;color:#343994}
 .myul{margin:0;padding-inline-start:20px;display:grid;gap:8px;font-size:14.5px}
+@media(max-width:900px){.myhero{grid-template-columns:minmax(0,1fr);padding-block:28px 14px}.myfx canvas{height:clamp(210px,52vw,320px)}}
 @media(max-width:700px){.myhero,.mysec{padding-inline:16px}.myh{border-radius:16px}.myhero .em{font-size:34px}}
 </style>
 <!-- ============ PHOTOCHROMIC TIMING ============ -->
@@ -660,8 +662,10 @@ function artRender(keep){const box=$('#artB'),id=+location.hash.split('/')[1]||0
  box.scrollTop=keep?st:0;artWas=a.id}
 $('#artB').addEventListener('click',e=>{const b=e.target.closest('[data-af]');if(b){artF=b.dataset.af;artRender()}const l=e.target.closest('[data-lt]');if(l&&typeof ST!='undefined'){ST.life.lt=+l.dataset.lt;seen.life=0}});
 $('#artBk').onclick=()=>{location.hash='articles'};
+const MYCAP=[P2('Myopia: the eye grows too long, so light focuses in front of the retina.','مایوپیا: چشم بیش از حد بلند می‌شود و نور جلوتر از شبکیه جمع می‌شود.','قصر النظر: تستطيل العين فيتجمع الضوء أمام الشبكية.'),P2('The EMAAR lens brings the centre into focus on the retina.','عدسی EMAAR تصویر مرکزی را دقیقاً روی شبکیه می‌آورد.','عدسة EMAAR تعيد تركيز المركز على الشبكية.'),P2('Its micro-lenses focus side light in front of the retina, the signal that slows eye growth.','میکرولنزها نور محیطی را جلوی شبکیه جمع می‌کنند؛ همین سیگنال رشد طول چشم را کند می‌کند.','تركز العدسات الدقيقة الضوء المحيطي أمام الشبكية، وهي الإشارة التي تبطئ استطالة العين.')];
+function myFx(){const f=$('.myfx');if(!f)return;const c=f.querySelector('figcaption');import('./a/myo.js?v=1').then(m=>{if(f.isConnected)m.start(f,i=>{c.style.opacity=0;setTimeout(()=>{c.textContent=L3(MYCAP[i]);c.style.opacity=1},220)})}).catch(()=>f.remove())}
 function myRender(){const T=o=>L3(o),sec=(i,h,s,body)=>`<section class="mysec"><div class="myh"><span class="myn">${i}</span><div><h3>${h}</h3><small>${s}</small></div></div>${body}</section>`;
- let h=`<div class="myhero"><b class="em">EMAAR</b><h2>${T(P2('Specialized Myopia Control Lenses','عدسی‌های تخصصی کنترل مایوپیا','عدسات متخصصة للتحكم بقصر النظر'))}</h2><p>${T(P2('Complete clinical and dispensing guide · 6 models: 3 semi-finished + 3 freeform designs','راهنمای جامع بالینی و دیسپنسینگ · سبد محصول ۶ مدل تخصصی: ۳ مدل نیم‌ساخت + ۳ مدل طراحی‌شده‌ی فری‌فرم'))}</p></div>`;
+ let h=`<div class="myhero"><div class="myht"><b class="em">EMAAR</b><h2>${T(P2('Specialized Myopia Control Lenses','عدسی‌های تخصصی کنترل مایوپیا','عدسات متخصصة للتحكم بقصر النظر'))}</h2><p>${T(P2('Complete clinical and dispensing guide · 6 models: 3 semi-finished + 3 freeform designs','راهنمای جامع بالینی و دیسپنسینگ · سبد محصول ۶ مدل تخصصی: ۳ مدل نیم‌ساخت + ۳ مدل طراحی‌شده‌ی فری‌فرم'))}</p></div><figure class="myfx"><canvas aria-hidden="true"></canvas><figcaption>${T(MYCAP[0])}</figcaption></figure></div>`;
  MYS.forEach((g,gi)=>{h+=sec(gi+1,T(g.h),g.s,`<p class="mynote">${T(g.note)}</p><div class="mycards">${g.items.map(it=>`<article class="mycard"><img class="myimg" src="a/myo/${({rings11:"myotech1",rings13:"myotech2",dots:"contrast"})[it.pat]||it.pat}.webp" alt="${it.n}" loading="lazy"><h4>${it.n}</h4><span class="mytag">${T(it.t)}</span><dl>${it.rows.map(r=>`<dt>${T(r[0])}</dt><dd>${T(r[1])}</dd>`).join('')}</dl></article>`).join('')}</div>`)});
  h+=sec(3,T(P2('Clinical monitoring & treatment protocol','پروتکل بالینی پایش و درمان')),'SMCP SPECIALIZED MYOPIA CONTROL PROTOCOL',
   `<h4 class="myk">${T(P2('Stepwise staging algorithm — atropine dose','الگوریتم مرحله‌بندی دوز آتروپین (STEPWISE STAGING ALGORITHM)'))}</h4><p class="mynote">${T(P2('Treatment is stepped according to the eye\'s clinical biometric response.','درمان با استراتژی پلکانی بر اساس پاسخ بالینی بیومتری چشم تنظیم می‌شود.'))}</p>
@@ -670,7 +674,7 @@ function myRender(){const T=o=>L3(o),sec=(i,h,s,body)=>`<section class="mysec"><
   <h4 class="myk">${T(P2('Follow-up calendar','تقویم فالوآپ'))}</h4><div class="mysteps fu">${MYFU.map((s,i)=>`<div class="mystep"><span>${[1,3,6,12][i]}</span><b>${T(s[0])}</b><small>${T(s[1])}</small></div>`).join('')}</div>
   <h4 class="myk">${T(P2('Progression rules','قانون پیشرفت نمره‌ی چشم (PROGRESSION THRESHOLD)'))}</h4><ul class="myul">${MYRU.map(x=>`<li>${T(x)}</li>`).join('')}</ul>`);
  h+=sec(4,T(P2('Fitting & surfacing requirements','الزامات فنی فیتینگ و تراش')),'DISPENSING PROTOCOLS',`<div class="mycards">${MYDI.map((d,i)=>`<article class="mycard"><span class="myn sm">${i+1}</span><h4>${T(d[0])}</h4><p>${T(d[1])}</p></article>`).join('')}</div>`);
- $('#myB').innerHTML=h}
+ $('#myB').innerHTML=h;myFx()}
 
 /* progressive blur-zone outlines traced from the EMAAR / RIVAL catalogue (lens box = -1..1, y up) */
 const PZ={
