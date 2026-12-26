@@ -1,53 +1,55 @@
 // Order sheet: one A4 page in the brand's own colours, drawn once so that screen, print and PDF are identical.
 import { $, state, esc, toast, loadImage, download } from './core.js';
-import { face3d } from './face3d.js?v=14';
-import { snapshot } from './frame3d.js?v=14';
-import { show } from './wheel.js?v=14';
+import { face3d } from './face3d.js?v=15';
+import { snapshot } from './frame3d.js?v=15';
+import { show } from './wheel.js?v=15';
 
-const BR = { EMAAR: { logo: 'img/emaar-w.png', a: '#b31d23' }, RIVAL: { logo: 'img/rival.png', a: '#ea6a10' } };
-const W = 210, H = 297, PX = 1860, U = PX / W, INK = '#17161d', MUT = '#74727d', HAIR = '#e2e1e6', FONT = 'Manrope,Vazirmatn,Tahoma,sans-serif';
+const BR = { EMAAR: { logo: 'img/emaar-w.png', a: '#b5161d', d: '#4a0509', t: '#ff2a33', g: ['#7d0a10', '#c9161f', '#ff5a4f'] }, RIVAL: { logo: 'img/rival.png', a: '#e4620a', d: '#6e2a02', t: '#ff7a1a', g: ['#c44700', '#ee6b0c', '#ffa53a'] } };
+const W = 210, H = 297, PX = 1860, U = PX / W, INK = '#17161d', MUT = '#74727d', HAIR = '#e2e1e6', FONT = 'Sheet,"Sheet Fa",Manrope,Tahoma,sans-serif';
 const C128 = '212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112'.split(' ');
 export function barcode(t) { const v = [104, ...[...t].map(c => c.charCodeAt(0) - 32)]; v.push(v.reduce((a, q, i) => a + q * (i || 1), 0) % 103, 106); return v.map(q => C128[q]).join(''); }
 
+let fonts; const loadFonts = () => fonts ||= Promise.all([['Sheet', 'manrope', 'U+0-5FF,U+2000-22FF'], ['Sheet Fa', 'vazirmatn', 'U+600-6FF,U+750-77F,U+FB50-FEFF']].map(([n, f, u]) => new FontFace(n, `url(${new URL(`../fonts/${f}.woff2`, import.meta.url).href})`, { weight: '100 800', unicodeRange: u }).load().then(q => document.fonts.add(q)))).catch(() => { fonts = null; });
+
 export async function drawSheet(o, photo) {
-  const b = BR[o.lens.brand] || BR.EMAAR, cv = document.createElement('canvas'); cv.width = PX; cv.height = Math.round(H * U); const g = cv.getContext('2d'); g.scale(U, U);
-  try { await Promise.all(['400', '500', '600', '700'].map(w => document.fonts.load(`${w} 20px Manrope`))); } catch { }
-  const T = (t, x, y, z, w = 500, c = INK, al = 'left', max) => { t = String(t ?? ''); g.font = `${w} ${z}px ${FONT}`; g.fillStyle = c; g.textAlign = al; g.textBaseline = 'alphabetic'; g.direction = 'ltr'; if (max) while (z > 2 && g.measureText(t).width > max) g.font = `${w} ${z -= .1}px ${FONT}`; g.fillText(t, x, y); return g.measureText(t).width; };
+  const n = o.lens.brand === 'RIVAL' ? 'rival' : 'emaar', b = BR[o.lens.brand] || BR.EMAAR, cv = document.createElement('canvas'); cv.width = PX; cv.height = Math.round(H * U); const g = cv.getContext('2d'); g.scale(U, U); g.imageSmoothingQuality = 'high'; await loadFonts();
+  const pic = q => loadImage(`img/${q}-${n}.webp`).catch(() => null), [logo, band, iLens, iCoat, iFit, iFrame] = await Promise.all([loadImage(b.logo), pic('band'), pic('ic-lens'), pic('ic-coat'), pic('ic-fit'), pic('ic-frame')]);
+  const wd = (t, z, w) => { g.font = `${w} ${z}px ${FONT}`; return g.measureText(t).width; };
+  const T = (t, x, y, z, w = 500, c = INK, al = 'left', max) => { t = String(t ?? ''); while (max && z > 2.4 && wd(t, z, w) > max) z -= .1; g.font = `${w} ${z}px ${FONT}`; g.fillStyle = c; g.textAlign = al; g.textBaseline = 'alphabetic'; g.direction = 'ltr'; g.fillText(t, x, y); return g.measureText(t).width; };
   const line = (x, y, x2, y2, c = HAIR, w = .2) => { g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.strokeStyle = c; g.lineWidth = w; g.stroke(); }, f1 = (v, d = 1) => v == null || !isFinite(v) ? '–' : (+v).toFixed(d), RR = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
-  const order = o.id.slice(-6).toUpperCase(), L = 16, R = W - 16; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H + 1);
-  // brand
-  { const im = await loadImage(b.logo), c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = b.a; q.fillRect(0, 0, c.width, c.height); g.drawImage(c, L, 15, 9.5 * im.width / im.height, 9.5); }
-  T(new Date(o.created).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), R, 18.6, 3.5, 500, MUT, 'right'); T('Order ' + order, R, 24, 3.5, 600, INK, 'right');
-  // customer
-  T(o.customer.name || 'Walk-in customer', L, 47, 10.5, 600, INK, 'left', 130); if (o.customer.phone) T(o.customer.phone, L, 54, 3.8, 500, MUT);
-  T(`${o.lens.brand} ${o.lens.design}`, R, 47, 4.6, 600, b.a, 'right', 60); T(kind(o), R, 54, 3.8, 500, MUT, 'right');
-  // the photo, and the same face as a 3D mesh
-  let s = null, has = false; try { s = await snapshot(o, photo, 1300, 560); } catch (e) { console.error(e); }
-  const pw = 64, ph = 70, y1 = 64, y2 = y1 + ph + 4, panel = (y, t, c = '#f5f5f7') => { RR(L, y, pw, ph, 2); g.fillStyle = c; g.fill(); if (t) T(t, L + pw / 2, y + ph / 2, 3.5, 500, MUT, 'center'); };
-  if (photo?.url && photo.lm) { has = true;
-    const im = await loadImage(photo.url), q = i => [photo.lm[i].x * photo.w, photo.lm[i].y * photo.h], a = q(10), c = q(152), fh = Math.hypot(a[0] - c[0], a[1] - c[1]), roll = Math.atan2(q(454)[1] - q(234)[1], q(454)[0] - q(234)[0]), k = ph / (fh * 1.72);
-    g.save(); panel(y1); g.clip(); g.translate(L + pw / 2, y1 + ph * .5); g.rotate(-roll); g.scale(k, k); g.translate(-(a[0] + c[0]) / 2, -(a[1] + c[1]) / 2 + fh * .1); g.drawImage(im, 0, 0, photo.w, photo.h); g.restore();
-    let m = null; try { m = await face3d(photo, Math.round(pw * U * 1.5), Math.round(ph * U * 1.5), {}); } catch (e) { console.error(e); } if (m) { g.save(); panel(y2, '', '#000'); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(m, L, y2, pw, ph); g.restore(); } else panel(y2, 'No 3D view');
-  } else { panel(y1, 'No customer photo'); panel(y2, 'No 3D view'); }
-  // numbers
-  const x = 92, lab = (t, X, y, al = 'left') => T(t, X, y, 3.1, 500, MUT, al); let y = y1 + 2.6;
-  const F = [['sph', 'Sphere'], ['cyl', 'Cylinder'], ['ax', 'Axis'], ...(o.R.add != null || o.L.add != null ? [['add', 'Add']] : [])], cw = (R - x - 9) / F.length, val = (k, f) => { const q = o[k][f]; return q == null ? '–' : f === 'ax' ? q + '°' : show(f, q); };
-  F.forEach(([, l], i) => lab(l, x + 9 + cw * (i + 1), y, 'right'));
-  for (const k of ['R', 'L']) { y += 12.4; T(k, x, y, 6, 700, b.a); F.forEach(([f], i) => T(val(k, f), x + 9 + cw * (i + 1), y, 6.4, 600, INK, 'right', cw - 2)); line(x, y + 4.2, R, y + 4.2); }
-  const pair = (l, r, q, yy) => { lab(l, x, yy); T(r, x + 9 + (R - x - 9) * .62, yy, 4, 600, INK, 'right'); T(q, R, yy, 4, 600, INK, 'right'); };
-  y += 13.4; T('R', x + 9 + (R - x - 9) * .62, y, 3.1, 700, b.a, 'right'); T('L', R, y, 3.1, 700, b.a, 'right'); const th = q => q.over ? 'Lenticular' : f1(Math.max(q.max, q.tc), 2) + ' mm', mm = v => v == null ? '–' : f1(v) + ' mm', rows = [['Mono PD', mm(o.R.pd), mm(o.L.pd)], ['Fitting height', mm(o.R.fit), mm(o.L.fit)]]; if (s) rows.push(['Thickest point', th(s.R), th(s.L)], ['Weight', s.R.over ? '–' : f1(s.R.g) + ' g', s.L.over ? '–' : f1(s.L.g) + ' g']);
-  for (const [l, r, q] of rows) { y += 7.2; pair(l, r, q, y); } y += 5; line(x, y, R, y);
-  y += 8.4; const half = x + (R - x) / 2 + 2; [['Index', o.lens.index, x], ['Colour', o.lens.colour, half]].forEach(([l, v, X]) => { lab(l, X, y); T(v, X, y + 6, 4.4, 600, INK, 'left', 44); }); y += 14.5; [['Coating', o.lens.coating.replace(/ — /g, ' · '), x], ['Frame', o.frame.type || '–', half]].forEach(([l, v, X]) => { lab(l, X, y); T(v, X, y + 6, 4.4, 600, INK, 'left', 46); }); y += 10;
-  if (s) { const room = y2 + ph - y - 3, iw = Math.min(R - x, room * s.img.width / s.img.height), ih = iw * s.img.height / s.img.width; if (ih > 14) g.drawImage(s.img, x + (R - x - iw) / 2, y2 + ph - ih, iw, ih); }
-  // lens shape at true size: one thin line, only the numbers a lab needs
-  const by = y2 + ph + 9; line(L, by, R, by);
-  if (s) { const m = W / 2, cy = by + 11 + Math.max(s.B / 2, 17), Y = v => cy - v, dim = (a, c, yy, t) => { g.font = `600 3.2px ${FONT}`; const w = g.measureText(t).width / 2 + 1.6, q = (a + c) / 2; line(a, yy, q - w, yy, MUT, .16); line(q + w, yy, c, yy, MUT, .16); line(a, yy - 1, a, yy + 1, MUT, .16); line(c, yy - 1, c, yy + 1, MUT, .16); T(t, q, yy + 1.1, 3.2, 600, INK, 'center'); };
+  const grad = (x, w) => { const q = g.createLinearGradient(x, 0, x + w, 0); b.g.forEach((c, i) => q.addColorStop(i / (b.g.length - 1), c)); return q; };
+  const order = o.id.slice(-6).toUpperCase(), L = 14, R = W - 14; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H + 1);
+  // brand, order
+  { const c = document.createElement('canvas'); c.width = logo.width; c.height = logo.height; const q = c.getContext('2d'); q.drawImage(logo, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = b.a; q.fillRect(0, 0, c.width, c.height); g.drawImage(c, L, 12, 8.4 * logo.width / logo.height, 8.4); }
+  { const t = barcode(order), k = [...t].reduce((a, c) => a + +c, 0), w = 34, q = w / k; let X = R - w; g.fillStyle = INK; [...t].forEach((c, i) => { if (i % 2 === 0) g.fillRect(X, 12, q * c, 8.4); X += q * c; }); T(`${order}`, R - w - 4, 15.6, 3.6, 600, INK, 'right'); T(new Date(o.created).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), R - w - 4, 20.2, 3.2, 500, MUT, 'right'); }
+  // headline: who, and which lens
+  const name = o.customer.name || 'Walk-in customer', lens = o.lens.design.toUpperCase().startsWith(o.lens.brand) ? o.lens.design : `${o.lens.brand} ${o.lens.design}`; const fa = /[\u0600-\u06FF]/.test(name); T(name, L, fa ? 40.5 : 42.5, fa ? 12.5 : 14, 300, INK, 'left', 116); { let z = 14; while (z > 5 && wd(lens, z, 300) > 116) z -= .2; T(lens, L, 58, z, 300, grad(L, wd(lens, z, 300))); }
+  const hx = 138; { const t = kind(o), w = wd(t, 3.3, 600) + 7; RR(hx, 34.4, w, 7, 3.5); g.fillStyle = grad(hx, w); g.fill(); T(t, hx + 3.5, 39.05, 3.3, 600, '#fff'); if (o.customer.phone) T(o.customer.phone, hx, 55.6, 4.4, 500, INK, 'left', R - hx); T(o.customer.phone ? 'Phone' : '', hx, 50, 3.2, 500, MUT); }
+  // the finished pair, floating
+  let s = null; try { s = await snapshot(o, photo, 1900, 860, b.t); } catch (e) { console.error(e); } const th = q => q.over ? 'Lenticular' : f1(Math.max(q.max, q.tc), 2) + ' mm';
+  if (s) { const iw = 112, ih = iw * s.img.height / s.img.width, x = (W - iw) / 2, y = 62.5; g.save(); g.translate(W / 2 + 2, y + ih - 2.6); g.scale(1, .055); const q = g.createRadialGradient(0, 0, 4, 0, 0, 50); q.addColorStop(0, 'rgba(30,20,30,.26)'); q.addColorStop(1, 'rgba(30,20,30,0)'); g.fillStyle = q; g.fillRect(-60, -60, 120, 120); g.restore(); g.drawImage(s.img, x, y, iw, ih);
+    const call = (X, Y, e, k, al) => { const t = th(e); let z = 7.4; g.font = `400 ${z}px ${FONT}`; const w = g.measureText(t).width; T(t, X, Y, z, 400, grad(al === 'right' ? X - w : X, w), al); T(`${k} lens, thickest point`, X, Y + 5, 3.1, 500, MUT, al); }; call(L, 80, s.R, 'Right', 'left'); call(R, 105, s.L, 'Left', 'right'); }
+  // prescription on the brand colour
+  const by = 117, bh = 44; g.save(); RR(L, by, R - L, bh, 5); g.clip(); if (band) { const k = Math.max((R - L) / band.width, bh / band.height); g.drawImage(band, L, by, band.width * k, band.height * k); } else { g.fillStyle = b.a; g.fillRect(L, by, R - L, bh); } g.restore();
+  RR(L + 3, by + 3, 40, bh - 6, 3.4); g.fillStyle = b.d; g.fill(); T('Rx', L + 8, by + 15.5, 10, 300, '#fff'); T('Prescription', L + 8, by + 22.4, 3.7, 600, '#fff'); T(`PD ${o.R.pd != null && o.L.pd != null ? f1(+o.R.pd + +o.L.pd) + ' mm' : '–'}`, L + 8, by + 35, 3.4, 500, 'rgba(255,255,255,.82)');
+  { const F = [['sph', 'Sphere'], ['cyl', 'Cylinder'], ['ax', 'Axis'], ...(o.R.add != null || o.L.add != null ? [['add', 'Add']] : [])], x = L + 50, cw = (R - 6 - x - 8) / F.length, val = (k, f) => { const q = o[k][f]; return q == null ? '–' : f === 'ax' ? q + '°' : show(f, q); };
+    F.forEach(([, l], i) => T(l, x + 10 + cw * i, by + 9.6, 3.2, 600, '#fff')); ['R', 'L'].forEach((k, j) => { const y = by + 21.6 + j * 15; T(k, x, y, 5, 700, '#fff'); F.forEach(([f], i) => T(val(k, f), x + 10 + cw * i, y, 8.6, 400, '#fff', 'left', cw - 2)); if (!j) line(x, y + 4.6, R - 6, y + 4.6, 'rgba(255,255,255,.38)', .2); }); }
+  // the customer: photo and scan. the lens: four rows
+  const py = 170, ph = 57, pw = 43, gap = 3; let has = false; const card = (x, c, t) => { RR(x, py, pw, ph, 4); g.fillStyle = c; g.fill(); if (t) T(t, x + pw / 2, py + ph / 2, 3.2, 500, MUT, 'center'); };
+  if (photo?.url && photo.lm) { has = true; const im = await loadImage(photo.url), q = i => [photo.lm[i].x * photo.w, photo.lm[i].y * photo.h], a = q(10), c = q(152), fh = Math.hypot(a[0] - c[0], a[1] - c[1]), roll = Math.atan2(q(454)[1] - q(234)[1], q(454)[0] - q(234)[0]), k = ph / (fh * 1.9), up = Math.max(0, ph * .52 - k * ((a[1] + c[1]) / 2 - fh * .06));
+    g.save(); card(L, '#f4f4f6'); g.clip(); g.translate(L + pw / 2, py + ph * .52 - (up < ph * .12 ? up : 0)); g.rotate(-roll); g.scale(k, k); g.translate(-(a[0] + c[0]) / 2, -(a[1] + c[1]) / 2 + fh * .06); g.drawImage(im, 0, 0, photo.w, photo.h); g.restore();
+    let m = null; try { m = await face3d(photo, Math.round(pw * U * 2), Math.round(ph * U * 2), {}); } catch (e) { console.error(e); } const x = L + pw + gap; if (m) { g.save(); card(x, '#000'); g.clip(); g.drawImage(m, x, py, pw, ph); g.restore(); } else card(x, '#f4f4f6', 'No 3D view');
+  } else { card(L, '#f4f4f6', 'No customer photo'); card(L + pw + gap, '#f4f4f6', 'No 3D view'); }
+  { const x = L + pw * 2 + gap + 9, g2 = s ? [`${s.R.over ? '–' : f1(s.R.g) + ' g'} right, ${s.L.over ? '–' : f1(s.L.g) + ' g'} left`] : ['']; const rows = [[iLens, `${kind(o)} ${o.lens.index}`, o.lens.colour], [iCoat, 'Coating', o.lens.coating.replace(/ — /g, ', ')], [iFit, 'Fitting', `PD ${f1(o.R.pd)} / ${f1(o.L.pd)}, height ${f1(o.R.fit)} / ${f1(o.L.fit)}`], [iFrame, o.frame.type || 'Frame', g2[0]]], rh = ph / 4;
+    rows.forEach(([im, t, d], i) => { const y = py + rh * i; if (im) g.drawImage(im, x - 1, y + rh / 2 - 6, 12, 12); line(x + 14.5, y + 3, x + 14.5, y + rh - 3, HAIR, .25); T(t, x + 19, y + rh / 2 - .5, 4.3, 500, INK, 'left', R - x - 19); T(d, x + 19, y + rh / 2 + 4.6, 3.2, 500, MUT, 'left', R - x - 19); if (i < 3) line(x, y + rh, R, y + rh); }); }
+  // lens shape at true size
+  if (s) { const m = W / 2, cy = 239.5 - Math.max(0, Math.min(5, s.B - 38)) + Math.max(s.B / 2, 16), Y = v => cy - v, dim = (a, c, yy, t) => { const w = wd(t, 3.2, 600) / 2 + 1.6, q = (a + c) / 2; line(a, yy, q - w, yy, MUT, .16); line(q + w, yy, c, yy, MUT, .16); line(a, yy - 1, a, yy + 1, MUT, .16); line(c, yy - 1, c, yy + 1, MUT, .16); T(t, q, yy + 1.1, 3.2, 600, INK, 'center'); };
     for (const k of ['R', 'L']) { let P = s[k].pts; for (let q = 0; q < 3; q++) P = P.map((p, i) => { const a = P[(i || P.length) - 1], c = P[(i + 1) % P.length]; return [p[0] * .5 + (a[0] + c[0]) * .25, p[1] * .5 + (a[1] + c[1]) * .25]; }); const xs = P.map(p => p[0]), l = Math.min(...xs), r = Math.max(...xs), oc = s[k].oc, bo = -s.B / 2;
-      g.beginPath(); P.forEach(([q, v], i) => i ? g.lineTo(m + q, Y(v)) : g.moveTo(m + q, Y(v))); g.closePath(); g.strokeStyle = b.a; g.lineWidth = .4; g.stroke(); const Xo = m + oc[0], Z = Y(oc[1]); line(Xo - 2.4, Z, Xo + 2.4, Z, INK, .22); line(Xo, Z - 2.4, Xo, Z + 2.4, INK, .22); g.setLineDash([.8, .9]); line(Xo, Z + 3.4, Xo, Y(bo), MUT, .16); g.setLineDash([]);
-      T(f1(o[k].fit ?? oc[1] - bo), Xo + 1.5, (Z + Y(bo)) / 2 + 2, 3.2, 600); T(k, k === 'R' ? m + l + 6 : m + r - 6, cy + 1.7, 4.6, 700, b.a, 'center'); dim(m + l, m + r, Y(s.B / 2) - 4.6, f1(s.A)); dim(Math.min(Xo, m), Math.max(Xo, m), Y(bo) + 5.6, f1(k === 'R' ? s.pdR : s.pdL)); }
-    T(f1(s.DBL), m, cy + 1.1, 3.2, 600, INK, 'center'); const hx = m + s.A + s.DBL / 2 + 4.5; line(hx, Y(s.B / 2), hx, Y(-s.B / 2), MUT, .16); line(hx - 1, Y(s.B / 2), hx + 1, Y(s.B / 2), MUT, .16); line(hx - 1, Y(-s.B / 2), hx + 1, Y(-s.B / 2), MUT, .16); T(f1(s.B), hx + 2, cy + 1.1, 3.2, 600);
-    T(s.demo ? 'Sample shape, frame not scanned' : s.sized ? 'Actual size at 100% print' : 'Enter the lens width for actual size', L, H - 13, 3.1, 500, MUT); }
-  { const t = barcode(order), n = [...t].reduce((a, c) => a + +c, 0), w = 32, q = w / n; let X = R - w; g.fillStyle = INK; [...t].forEach((c, i) => { if (i % 2 === 0) g.fillRect(X, H - 20.5, q * c, 7.5); X += q * c; }); } T('nikoptic.com', W / 2, H - 13, 3.1, 600, MUT, 'center'); if (o.note) T(o.note, L, H - 18, 3.4, 500, INK, 'left', 140);
+      g.beginPath(); P.forEach(([q, v], i) => i ? g.lineTo(m + q, Y(v)) : g.moveTo(m + q, Y(v))); g.closePath(); g.strokeStyle = grad(m + l, r - l); g.lineWidth = .45; g.stroke(); const Xo = m + oc[0], Z = Y(oc[1]); line(Xo - 2.4, Z, Xo + 2.4, Z, INK, .22); line(Xo, Z - 2.4, Xo, Z + 2.4, INK, .22); g.setLineDash([.8, .9]); line(Xo, Z + 3.4, Xo, Y(bo), MUT, .16); g.setLineDash([]);
+      T(f1(o[k].fit ?? oc[1] - bo), Xo + 1.5, (Z + Y(bo)) / 2 + 2, 3.2, 600); T(k, k === 'R' ? m + l + 7 : m + r - 7, cy + 2, 6, 300, b.a, 'center'); dim(m + l, m + r, Y(s.B / 2) - 3.6, f1(s.A)); dim(Math.min(Xo, m), Math.max(Xo, m), Y(bo) + 4.4, f1(k === 'R' ? s.pdR : s.pdL)); }
+    T(f1(s.DBL), m, cy + 1.1, 3.2, 600, INK, 'center'); const vx = m + s.A + s.DBL / 2 + 4.5; line(vx, Y(s.B / 2), vx, Y(-s.B / 2), MUT, .16); line(vx - 1, Y(s.B / 2), vx + 1, Y(s.B / 2), MUT, .16); line(vx - 1, Y(-s.B / 2), vx + 1, Y(-s.B / 2), MUT, .16); T(f1(s.B), vx + 2, cy + 1.1, 3.2, 600);
+    T(s.demo ? 'Sample shape, frame not scanned' : s.sized ? 'Actual size at 100% print' : 'Enter the lens width for actual size', L, H - 8, 3, 500, MUT); }
+  if (o.note) T(o.note, W / 2, H - 8, 3.2, 500, INK, 'center', 78); T('nikoptic.com', R, H - 8, 3, 600, MUT, 'right');
   return { cv, photo: has, shape: s && !s.demo };
 }
 const kind = o => o.lens.family.replace(o.lens.brand, '').trim().replace(/^./, c => c.toUpperCase());
