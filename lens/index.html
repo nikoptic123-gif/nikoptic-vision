@@ -183,6 +183,9 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--b3);touch-a
 .cap{position:absolute;bottom:14px;inset-inline:0;text-align:center;pointer-events:none}
 .cap span{background:rgba(255,255,255,.85);color:#191530;border-radius:999px;padding:4px 14px;font-size:14px;font-weight:500;display:inline-block}
 .chipS{position:absolute;top:12px;inset-inline-start:12px;background:rgba(25,21,48,.72);color:#fff;border-radius:999px;padding:4px 12px;font-size:13px;pointer-events:none}
+#zsv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;direction:ltr}#zsv path{fill:none;vector-effect:non-scaling-stroke}
+#p3{position:absolute;inset:0;width:100%;height:100%;z-index:2;background:radial-gradient(ellipse 70% 62% at 50% 40%,#2f93b0 0,#1b6795 34%,#0f3f7d 66%,#0a2458 100%)}#p3.sc{background:none}#p3b{position:absolute;z-index:3;bottom:52px;inset-inline:0;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}#p3b button{border:0;border-radius:99px;background:#ffffffe6;color:#1d1640;font-weight:600;font-size:13px;min-height:38px;padding:0 14px}
+#plan{position:absolute;top:46px;inset-inline-start:12px;width:clamp(120px,19%,210px);border-radius:14px;overflow:hidden;box-shadow:0 6px 22px #0005;pointer-events:none;direction:ltr;border:2px solid #fff}#plan svg{display:block;width:100%}
 .zl{position:absolute;transform:translate(-50%,-50%);background:#191530;color:#fff;font-size:12px;padding:2px 8px;border-radius:6px;pointer-events:none;direction:ltr}
 .mods{grid-area:mods;display:flex;gap:6px;overflow-x:auto;padding:8px max(12px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-bottom));border-top:1px solid var(--line);scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-x}
 .mods button{flex:none;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:6px 12px;min-height:44px;font-size:14px}
@@ -228,7 +231,10 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--b3);touch-a
   <aside class="side" id="lensP"></aside>
   <div class="stage" id="stage">
     <canvas id="gl"></canvas>
+    <svg id="zsv" hidden aria-hidden="true"><defs><linearGradient id="rimG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#fff" stop-opacity=".62"/><stop offset=".62" stop-color="#fff" stop-opacity=".72"/><stop offset="1" stop-color="#fff" stop-opacity=".95"/></linearGradient><clipPath id="rimC"><path id="rimCp"/></clipPath></defs><g id="zg"></g></svg>
     <div id="zones"></div>
+    <div id="plan" hidden></div>
+    <canvas id="p3" hidden></canvas><div id="p3b" hidden><button data-p="front">Front view</button><button data-p="side">Side view</button><button data-p="auto">Auto rotate</button><button data-p="x">Close 3D</button></div>
     <div class="chipS" id="src">…</div>
     <div class="cap"><span id="capT"></span></div>
   </div>
@@ -243,7 +249,7 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--b3);touch-a
     <div class="throw" id="thRow"></div>
     <p class="thp small">Drag a lens to turn it and see it from any angle.</p>
     <div class="thbar"><span class="thv" id="thVal"></span><input type="range" id="thR" min="-8" max="6" step="0.25" value="-4" aria-label="Power"><div class="thticks"><span>-8</span><span>-6</span><span>-4</span><span>-2</span><span>0</span><span>+2</span><span>+4</span><span>+6</span></div></div>
-    <p class="thp small">60 mm lens. Thickness is drawn 1.5× for clarity. Typical values; the real lens depends on frame size, PD and base curve.</p>
+    <p class="thp small">60 mm lens. Thickness is drawn at true scale. Typical values; the real lens depends on frame size, PD and base curve.</p>
   </div>
 </section>
 <style>
@@ -436,6 +442,7 @@ const $=s=>document.querySelector(s);
 /* ---------- languages: English / فارسی / العربية ---------- */
 const I18N={
 'Articles':['مقاله‌ها','المقالات'],'Back to articles':['بازگشت به مقاله‌ها','العودة إلى المقالات'],'Read about every EMAAR and RIVAL lens design':['آشنایی با هر دیزاین عدسی EMAAR و RIVAL','تعرّف على كل تصميم لعدسات EMAAR و RIVAL'],
+"Bifocal":["بای‌فوکال", "ثنائية البؤرة"],"Bifocal Lenses":["لنزهای بای‌فوکال", "عدسات ثنائية البؤرة"],"Invisible near segment":["قسمت نزدیک با خط نامرئی", "جزء قريب بخط غير مرئي"],"Lifestyle":["سبک زندگی", "نمط الحياة"],"Lifestyle Lenses":["لنزهای سبک زندگی", "عدسات نمط الحياة"],"Office, driving, sport, pilot and more":["اداری، رانندگی، ورزش، خلبانی و بیشتر", "المكتب والقيادة والرياضة والطيران والمزيد"],"Near segment":["قسمت نزدیک", "جزء القريب"],"Round · 32 mm":["گرد · ۳۲ میلی‌متر", "دائري · 32 مم"],"Wide · 40 mm":["پهن · ۴۰ میلی‌متر", "عريض · 40 مم"],"Zone lines":["خط ناحیه‌ها", "خطوط المناطق"],"Zone names":["اسم ناحیه‌ها", "أسماء المناطق"],"Segment line":["خط قسمت نزدیک", "خط الجزء القريب"],"Reading tablet":["تبلت مطالعه", "جهاز لوحي للقراءة"],"Distortion map":["نقشه‌ی اعوجاج", "خريطة التشوه"],"Corridor":["کریدور", "الممر"],"Turn the lens in 3D":["چرخاندن سه‌بعدی عدسی", "تدوير العدسة ثلاثي الأبعاد"],"Close 3D":["بستن سه‌بعدی", "إغلاق العرض ثلاثي الأبعاد"],"Near inset":["اینست نزدیک", "إزاحة القريب"],"Corridor length":["طول کریدور", "طول الممر"],"Clear up to":["واضح تا", "واضح حتى"],"1 m":["۱ متر", "1 م"],"2 m":["۲ متر", "2 م"],"4 m":["۴ متر", "4 م"],"Near power boost":["کمک برای نزدیک", "دعم القريب"],"Garden":["باغ", "حديقة"],"City road":["جاده‌ی شهری", "طريق المدينة"],"Park path":["مسیر پارک", "ممر الحديقة"],"Office":["دفتر کار", "مكتب"],"Cockpit":["کابین خلبان", "قمرة القيادة"],"Open the EMAAR Myopia Control guide":["باز کردن راهنمای کنترل مایوپیای EMAAR", "فتح دليل EMAAR للتحكم بقصر النظر"],"The near segment is processed digitally, so its line is almost invisible to other people. It is drawn here only to explain the lens.":["قسمت نزدیک دیجیتال تراش می‌خورد و خطش برای دیگران تقریباً دیده نمی‌شود. این‌جا فقط برای توضیح عدسی کشیده شده است.", "يُصنع الجزء القريب رقمياً فلا يكاد خطه يُرى من الآخرين. رُسم هنا لشرح العدسة فقط."],"A single vision lens with a small power boost at the bottom. Relaxes the eyes during long hours with screens and phones.":["لنز تک‌دید با کمی کمک نمره در پایین. در ساعت‌های طولانی کار با موبایل و کامپیوتر چشم را راحت‌تر می‌کند.", "عدسة أحادية الرؤية مع دعم بسيط في الأسفل. تريح العين خلال ساعات طويلة أمام الشاشات."],"Clear from edge to edge for driving, with a night vision zone just above the pupil.":["برای رانندگی از لبه تا لبه واضح، با ناحیه‌ی دید شب کمی بالاتر از مردمک.", "واضحة من الحافة إلى الحافة للقيادة، مع منطقة رؤية ليلية فوق البؤبؤ مباشرة."],"Progressive lens for drivers: a very wide road view on top, dashboard and mirrors in the middle, near at the bottom.":["لنز تدریجی برای راننده‌ها: دید خیلی باز جاده در بالا، داشبورد و آینه‌ها در وسط و نزدیک در پایین.", "عدسة متعددة البؤر للسائقين: رؤية واسعة للطريق في الأعلى، ولوحة القيادة والمرايا في الوسط، والقريب في الأسفل."],"Progressive lens for sport and wrapped frames: the distance field is open from side to side.":["لنز تدریجی برای ورزش و فریم‌های خمیده: میدان دید دور از یک طرف تا طرف دیگر باز است.", "عدسة متعددة البؤر للرياضة والإطارات المنحنية: مجال البعيد مفتوح من جانب إلى آخر."],"Clear from the desk up to the distance you choose. Everything further away stays soft.":["از روی میز تا فاصله‌ای که انتخاب می‌کنید واضح است. هر چیز دورتر تار می‌ماند.", "واضحة من المكتب حتى المسافة التي تختارها. وما هو أبعد يبقى غير حاد."],"Near at the bottom, instruments in the middle and a second near area at the top for the overhead panel.":["نزدیک در پایین، دستگاه‌ها در وسط و یک ناحیه‌ی نزدیک دیگر در بالا برای دکمه‌های سقف.", "القريب في الأسفل، والأجهزة في الوسط، ومنطقة قريبة ثانية في الأعلى للوحة السقف."],"For children: a clear centre with a treatment zone around it that helps slow down myopia.":["برای کودکان: مرکز واضح و ناحیه‌ی درمانی دور آن که به کند شدن مایوپیا کمک می‌کند.", "للأطفال: مركز واضح تحيط به منطقة علاجية تساعد على إبطاء قصر النظر."],
 "Home":["خانه","الرئيسية"],"Lens Demo":["نمایش لنز","عرض العدسات"],"Timing":["زمان‌بندی","التوقيت"],"Measure":["اندازه‌گیری","القياس"],"Lens Studio":["استودیو لنز","استوديو العدسات"],"Vision Center":["ویژن سنتر","مركز الرؤية"],"Customers":["مشتریان","العملاء"],"Main":["منو","القائمة"],"Language":["زبان","اللغة"],
 "Welcome":["خوش آمدید","مرحباً"],"Open Vision Center":["باز کردن ویژن سنتر","فتح مركز الرؤية"],"See the lens before you buy it.":["لنز را قبل از خرید ببینید.","شاهد العدسة قبل أن تشتريها."],
 "Turn on the camera and show customers the difference between EMAAR lenses in the real world. Every effect appears only inside the lens.":["دوربین را روشن کنید و تفاوت لنزهای EMAAR را در دنیای واقعی به مشتری نشان دهید. همه‌ی افکت‌ها فقط داخل لنز دیده می‌شوند.","شغّل الكاميرا وأظهر للعملاء الفرق بين عدسات EMAAR في العالم الحقيقي. تظهر كل التأثيرات داخل العدسة فقط."],
@@ -454,7 +461,7 @@ const I18N={
 "The camera is not available here, so a sample image is shown. You can upload a photo. For the live camera, open the hosted (https) version.":["دوربین این‌جا در دسترس نیست، برای همین تصویر نمونه نمایش داده می‌شود. می‌توانید عکس بارگذاری کنید. برای دوربین زنده نسخه‌ی آنلاین (https) را باز کنید.","الكاميرا غير متاحة هنا، لذلك تُعرض صورة نموذجية. يمكنك رفع صورة. للكاميرا المباشرة افتح النسخة المستضافة (https)."],
 "Sphere":["اسفر","الكرة"],"Cylinder":["سیلندر","الأسطوانة"],"Axis":["محور","المحور"],"Distance power":["نمره‌ی دور","قوة البعيد"],"Addition":["ادیشن","الإضافة"],"Show vision zones":["نمایش ناحیه‌های دید","إظهار مناطق الرؤية"],"Power":["نمره","القوة"],"FAR":["دور","بعيد"],"MID":["میانی","متوسط"],"NEAR":["نزدیک","قريب"],
 "Move between designs to compare how sharp the lens stays toward the edge.":["بین طراحی‌ها جابه‌جا شوید تا ببینید لنز تا لبه چقدر واضح می‌ماند.","تنقّل بين التصاميم لمقارنة مدى وضوح العدسة نحو الحواف."],
-"Tint — Solid":["رنگ — یکنواخت","لون — موحّد"],"Tint — Gradient":["رنگ — هایلایت","لون — متدرّج"],"Mirror":["آینه‌ای","مرآة"],"Color":["رنگ","اللون"],"Colour":["رنگ","اللون"],"Density":["غلظت","الكثافة"],"Color · 8 GEN S colours":["رنگ · ۸ رنگ GEN S","اللون · ٨ ألوان GEN S"],
+"Tint — Solid":["رنگ — یکنواخت","لون — موحّد"],"Tint — Gradient":["رنگ — هایلایت","لون — متدرّج"],"Gold Mirror · brown base":["میرور طلایی · زمینه‌ی قهوه‌ای","مرآة ذهبية · أساس بني"],"Fire Mirror · brown base":["میرور آتشی · زمینه‌ی قهوه‌ای","مرآة نارية · أساس بني"],"Silver Mirror · grey base":["میرور نقره‌ای · زمینه‌ی خاکستری","مرآة فضية · أساس رمادي"],"Blue Mirror · grey base":["میرور آبی · زمینه‌ی خاکستری","مرآة زرقاء · أساس رمادي"],"Mirror":["آینه‌ای","مرآة"],"Color":["رنگ","اللون"],"Colour":["رنگ","اللون"],"Density":["غلظت","الكثافة"],"Color · 8 GEN S colours":["رنگ · ۸ رنگ GEN S","اللون · ٨ ألوان GEN S"],
 "Grey":["طوسی","رمادي"],"Brown":["قهوه‌ای","بني"],"Green":["سبز","أخضر"],"Green G15":["سبز G15","أخضر G15"],"Blue":["آبی","أزرق"],"Pink":["صورتی","وردي"],"Yellow":["زرد","أصفر"],"Orange":["نارنجی","برتقالي"],"Purple":["بنفش","بنفسجي"],"Silver":["نقره‌ای","فضي"],"Gold":["طلایی","ذهبي"],"Ice Blue":["آبی یخی","أزرق جليدي"],"Fire Red":["قرمز آتشین","أحمر ناري"],"Graphite Green":["سبز گرافیتی","أخضر جرافيتي"],"Amber":["کهربایی","كهرماني"],"Ruby":["یاقوتی","ياقوتي"],"Sapphire":["سافایری","زفيري"],"Emerald":["زمردی","زمردي"],"Amethyst":["آمتیست","جمشتي"],
 "In-mass photochromic":["فتوکرومیک این‌مس","فوتوكرومية في الكتلة"],"Spin Coat photochromic":["فتوکرومیک اسپین‌کوت","فوتوكرومية بطلاء دوّار"],"Sunlight (UV)":["نور خورشید (UV)","ضوء الشمس (UV)"],"Simulate going outside":["شبیه‌سازی رفتن به بیرون","محاكاة الخروج"],"Timing & comparison":["زمان‌بندی و مقایسه","التوقيت والمقارنة"],
 "New Polar":["نیو پلار","نيو بولار"],"Regular sun lens (non-polarized)":["لنز آفتابی معمولی (غیرپلاریزه)","عدسة شمسية عادية (غير مستقطبة)"],"Show":["نمایش","إظهار"],"Water & road glare":["خیرگی آب و جاده","وهج الماء والطريق"],"Phone screen test":["تست صفحه‌ی گوشی","اختبار شاشة الهاتف"],"Rotate phone":["چرخاندن گوشی","تدوير الهاتف"],"Rotate phone automatically":["چرخش خودکار گوشی","تدوير الهاتف تلقائياً"],"Behind the windscreen":["پشت شیشه‌ی ماشین","خلف الزجاج الأمامي"],"category 3":["کتگوری ۳","الفئة ٣"],"not polarized in the car":["در ماشین پلاریزه نمی‌شود","غير مستقطبة في السيارة"],
@@ -474,7 +481,7 @@ const I18N={
 "In the same light, cold usually makes a lens darker and slower to clear. Colour, material, coating and UV intensity also matter. The models were not all tested in one shared trial.":["در نور یکسان، سرما معمولاً لنز را تیره‌تر و روشن شدنش را کندتر می‌کند. رنگ، جنس، پوشش و شدت UV هم اثر دارند. همه‌ی مدل‌ها در یک آزمایش مشترک تست نشده‌اند.","في الضوء نفسه، يجعل البرد العدسة عادةً أغمق وأبطأ في الصفاء. اللون والمادة والطلاء وشدة الأشعة تؤثر أيضاً. لم تُختبر كل الطرازات في تجربة واحدة."],
 "* In-mass darkening time is not reported by the manufacturer; the animation uses a typical value.":["* زمان تیره شدن این‌مس را سازنده اعلام نکرده؛ انیمیشن از یک مقدار معمول استفاده می‌کند.","* زمن تغميق عدسات الكتلة لم تُعلنه الشركة؛ تستخدم الحركة قيمة نموذجية."],
 "Category 3 reached at":["رسیدن به کتگوری ۳ در","بلوغ الفئة ٣ عند"],"Clear again (per spec) at":["روشن شدن دوباره (طبق مشخصات) در","العودة للصفاء (حسب المواصفات) عند"],"active":["فعال","نشطة"],"polarized":["پلاریزه","مستقطبة"],
-"Fish pond":["برکه‌ی ماهی","بركة الأسماك"],"Show lenses":["نمایش عدسی‌ها","عرض العدسات"],"View":["زاویه‌ی دید","زاوية العرض"],"All":["همه","الكل"],"Auto rotate":["چرخش خودکار","دوران تلقائي"],"3D":["سه‌بعدی","ثلاثي الأبعاد"],"Front view":["روبه‌رو","أمام"],"Side view":["از پهلو","جانب"],"Back view":["پشت","خلف"],"Drag a lens to turn it and see it from any angle.":["عدسی را با انگشت یا موس بچرخانید تا از هر زاویه‌ای دیده شود.","اسحب العدسة لتدويرها ورؤيتها من أي زاوية."],"Lens Thickness":["ضخامت لنز","سماكة العدسة"],"Thickness":["ضخامت","السماكة"],"Compare 1.50, 1.61, 1.67 and 1.74 side by side":["مقایسه‌ی ۱.۵۰، ۱.۶۱، ۱.۶۷ و ۱.۷۴ کنار هم","مقارنة 1.50 و1.61 و1.67 و1.74 جنباً إلى جنب"],"Same prescription in four lens indices. Higher index = thinner and lighter lens.":["یک نمره در چهار ضریب شکست. ضریب بالاتر = لنز نازک‌تر و سبک‌تر.","الوصفة نفسها بأربعة معاملات انكسار. معامل أعلى = عدسة أرق وأخف."],"60 mm lens. Thickness is drawn 1.5× for clarity. Typical values; the real lens depends on frame size, PD and base curve.":["لنز ۶۰ میلی‌متری. ضخامت برای وضوح ۱.۵ برابر کشیده شده. اعداد معمولی‌اند؛ لنز واقعی به اندازه‌ی فریم، PD و بیس بستگی دارد.","عدسة 60 مم. السماكة مرسومة 1.5× للوضوح. القيم نموذجية؛ العدسة الفعلية تعتمد على مقاس الإطار والمسافة الحدقية والانحناء."],"Edge thickness":["ضخامت لبه","سماكة الحافة"],"Centre thickness":["ضخامت مرکز","سماكة المركز"],"Medical Filter":["مدیکال فیلتر","فلتر طبي"],"Myopia Control":["کنترل مایوپیا","التحكم بقصر النظر"],"Myopia":["مایوپیا","قصر النظر"],"EMAAR myopia lenses, clinical protocol and fitting":["لنزهای مایوپیای EMAAR، پروتکل بالینی و فیتینگ","عدسات EMAAR لقصر النظر، البروتوكول السريري والتركيب"],"Surface Protection":["محافظت سطحی","حماية السطح"],"Anti-Reflective Technologies":["فناوری‌های ضدبازتاب","تقنيات مضادة للانعكاس"],"Advanced Surface Treatments":["فناوری‌های پیشرفته‌ی اصلاح سطح","معالجات سطحية متقدمة"],"Low-Light Optical Solutions":["راهکارهای اپتیکی شرایط کم‌نور","حلول بصرية للإضاءة المنخفضة"],"Selective Spectral Filters":["فیلترهای انتخابی طیف نور","مرشحات طيفية انتقائية"]
+"Fish pond":["برکه‌ی ماهی","بركة الأسماك"],"Show lenses":["نمایش عدسی‌ها","عرض العدسات"],"View":["زاویه‌ی دید","زاوية العرض"],"All":["همه","الكل"],"Auto rotate":["چرخش خودکار","دوران تلقائي"],"3D":["سه‌بعدی","ثلاثي الأبعاد"],"Front view":["روبه‌رو","أمام"],"Side view":["از پهلو","جانب"],"Back view":["پشت","خلف"],"Drag a lens to turn it and see it from any angle.":["عدسی را با انگشت یا موس بچرخانید تا از هر زاویه‌ای دیده شود.","اسحب العدسة لتدويرها ورؤيتها من أي زاوية."],"Lens Thickness":["ضخامت لنز","سماكة العدسة"],"Thickness":["ضخامت","السماكة"],"Compare 1.50, 1.61, 1.67 and 1.74 side by side":["مقایسه‌ی ۱.۵۰، ۱.۶۱، ۱.۶۷ و ۱.۷۴ کنار هم","مقارنة 1.50 و1.61 و1.67 و1.74 جنباً إلى جنب"],"Same prescription in four lens indices. Higher index = thinner and lighter lens.":["یک نمره در چهار ضریب شکست. ضریب بالاتر = لنز نازک‌تر و سبک‌تر.","الوصفة نفسها بأربعة معاملات انكسار. معامل أعلى = عدسة أرق وأخف."],"60 mm lens. Thickness is drawn at true scale. Typical values; the real lens depends on frame size, PD and base curve.":["لنز ۶۰ میلی‌متری. ضخامت با اندازه‌ی واقعی رسم شده است. مقادیر معمول؛ لنز واقعی به اندازه‌ی فریم، PD و بیس‌کرو بستگی دارد.","عدسة 60 مم. السماكة مرسومة بالمقياس الحقيقي. قيم نموذجية؛ العدسة الفعلية تعتمد على مقاس الإطار وPD والانحناء."],"Edge thickness":["ضخامت لبه","سماكة الحافة"],"Centre thickness":["ضخامت مرکز","سماكة المركز"],"Medical Filter":["مدیکال فیلتر","فلتر طبي"],"Myopia Control":["کنترل مایوپیا","التحكم بقصر النظر"],"Myopia":["مایوپیا","قصر النظر"],"EMAAR myopia lenses, clinical protocol and fitting":["لنزهای مایوپیای EMAAR، پروتکل بالینی و فیتینگ","عدسات EMAAR لقصر النظر، البروتوكول السريري والتركيب"],"Surface Protection":["محافظت سطحی","حماية السطح"],"Anti-Reflective Technologies":["فناوری‌های ضدبازتاب","تقنيات مضادة للانعكاس"],"Advanced Surface Treatments":["فناوری‌های پیشرفته‌ی اصلاح سطح","معالجات سطحية متقدمة"],"Low-Light Optical Solutions":["راهکارهای اپتیکی شرایط کم‌نور","حلول بصرية للإضاءة المنخفضة"],"Selective Spectral Filters":["فیلترهای انتخابی طیف نور","مرشحات طيفية انتقائية"]
 };
 const LANGS=[['en','EN','English'],['fa','فا','فارسی'],['ar','ع','العربية']];
 let LANG=(()=>{try{return localStorage.getItem('nikLang')||'en'}catch(e){return 'en'}})();
@@ -509,7 +516,8 @@ const pct=v=>Math.round(v)+'%';
 const TINTS=[['Grey','#6f7277',[.95,.95,.97]],['Brown','#8a5a35',[1,.72,.45]],['Green G15','#5f7059',[.75,.88,.72]],['Green','#3f8f5a',[.55,.95,.6]],['Blue','#3f6fbf',[.55,.72,1]],['Pink','#d0608f',[1,.6,.78]],['Yellow','#e3c52a',[1,.95,.3]],['Orange','#e5832a',[1,.68,.25]],['Purple','#7d55c7',[.78,.6,1]]];
 const PHOTO=[TINTS[0],TINTS[1],TINTS[2]];
 const GENS=[['Grey','#3c3d42',[.92,.93,.96]],['Graphite Green','#3f4b40',[.78,.9,.78]],['Brown','#5a3b24',[1,.74,.5]],['Amber','#8a5418',[1,.72,.32]],['Ruby','#7a1f2e',[1,.5,.55]],['Sapphire','#1f3f7a',[.52,.68,1]],['Emerald','#1f6a4a',[.5,.95,.7]],['Amethyst','#5a2f7a',[.8,.58,1]]];
-const MIRRORS=[['Silver','linear-gradient(135deg,#eef1f5,#8f96a3)',[.86,.88,.92],[.55,.58,.64]],['Gold','linear-gradient(135deg,#f7dc8c,#c8902e)',[1,.85,.45],[.8,.55,.18]],['Blue','linear-gradient(135deg,#46a0ff,#6a3dff)',[.3,.6,1],[.45,.25,1]],['Ice Blue','linear-gradient(135deg,#c4f1ff,#4f9bff)',[.75,.94,1],[.3,.6,1]],['Green','linear-gradient(135deg,#5fe0a6,#1d7f8f)',[.4,.9,.62],[.12,.5,.55]],['Fire Red','linear-gradient(135deg,#ffb02a,#e0204f)',[1,.66,.17],[.9,.13,.3]],['Purple','linear-gradient(135deg,#b56bff,#e31e8f)',[.7,.42,1],[.9,.12,.56]]];
+/* name, swatch, colour 1, colour 2, brown base (1) or grey base (0) */
+const MIRRORS=[['Gold Mirror · brown base','linear-gradient(118deg,#8fe07f,#f4e52a 32%,#ffd60a 66%,#f7a70c)',[.96,.90,.14],[.97,.62,.05],1],['Fire Mirror · brown base','linear-gradient(118deg,#ffb52e,#ff6a12 32%,#f53a0c 66%,#b3140a)',[1,.52,.09],[.92,.16,.04],1],['Silver Mirror · grey base','linear-gradient(118deg,#f1efe8,#d5d2c8 32%,#e4e2da 66%,#b4b2ac)',[.90,.89,.85],[.66,.65,.62],0],['Blue Mirror · grey base','linear-gradient(118deg,#6a1fe0,#3b4df2 32%,#1273f0 66%,#2a9bff)',[.42,.14,.90],[.07,.47,.98],0],['Ice Blue','linear-gradient(135deg,#c4f1ff,#4f9bff)',[.75,.94,1],[.3,.6,1],0],['Green','linear-gradient(135deg,#5fe0a6,#1d7f8f)',[.4,.9,.62],[.12,.5,.55],0],['Purple','linear-gradient(135deg,#b56bff,#e31e8f)',[.7,.42,1],[.9,.12,.56],0]];
 /* name, reflection strength, residual colour, water level, tint rgb+density, contrast, note */
 const CD=(g,p,b)=>({en:`<b>${g[0]}</b><br>${p[0]}<br>• ${b.map(x=>x[0]).join('<br>• ')}`,fa:`<b>${g[1]}</b><br>${p[1]}<br>• ${b.map(x=>x[1]).join('<br>• ')}`,ar:`<b>${g[2]}</b><br>${p[2]}<br>• ${b.map(x=>x[2]).join('<br>• ')}`});
 const GS=['Surface Protection','محافظت سطحی','حماية السطح'],GA=['Anti-Reflective Technologies','فناوری‌های ضدبازتاب','تقنيات مضادة للانعكاس'],GT=['Advanced Surface Treatments','فناوری‌های پیشرفته‌ی اصلاح سطح','معالجات سطحية متقدمة'],GL=['Low-Light Optical Solutions','راهکارهای اپتیکی شرایط کم‌نور','حلول بصرية للإضاءة المنخفضة'],GF=['Selective Spectral Filters','فیلترهای انتخابی طیف نور','مرشحات طيفية انتقائية'];
@@ -637,7 +645,7 @@ function myPat(k){const g='url(#nG)';let h='<svg viewBox="0 0 120 120" aria-hidd
  return h+'</svg>'}
 /* ---------- articles (from the Nikoptic blog, in three languages) ---------- */
 let ARTS=null,artF='all',artTop=0,artWas='';
-const ARTC=[['all',P2('All','همه','الكل')],['prog',P2('Progressive','تدریجی','المتدرّجة')],['single',P2('Single vision','تک‌دید','أحادية الرؤية')],['life',P2('Lifestyle','لایف‌استایل','نمط الحياة')],['app',P2('Fitting','فیتینگ','القياس')]];
+const ARTC=[['all',P2('All','همه','الكل')],['prog',P2('Progressive','پروگرسیو','المتدرّجة')],['single',P2('Single vision','تک‌دید','أحادية الرؤية')],['life',P2('Lifestyle','سبک زندگی','نمط الحياة')],['app',P2('Fitting','فیتینگ','القياس')]];
 const ARTL={2025:0,1005:2,1004:3,1007:4,1008:5};
 const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function artRender(keep){const box=$('#artB'),id=+location.hash.split('/')[1]||0,T=o=>esc(L3(o));
@@ -647,7 +655,7 @@ function artRender(keep){const box=$('#artB'),id=+location.hash.split('/')[1]||0
  if(!a){box.innerHTML='<div class="artf">'+ARTC.map(c=>`<button class="chip${artF==c[0]?' on':''}" data-af="${c[0]}" aria-pressed="${artF==c[0]}">${T(c[1])}</button>`).join('')+'</div><div class="artg">'+ARTS.filter(x=>artF=='all'||x.c==artF).map(x=>{const h=x.b[0][0]=='head'?x.b[0]:null,s=h?h[2]||h[1]:x.b[0][1];return `<button class="artc" data-open="articles/${x.id}"><img src="a/art/${x.id}.webp" alt="" loading="lazy" width="1032" height="256"><b>${T(x.t)}</b><span>${T(s)}</span><small>${cat(x)} · ${dt(x)}</small></button>`}).join('')+'</div>';box.scrollTop=keep?st:artWas?artTop:0;artWas='';return}
  const li=(l,c)=>`<ul${c?' class="ck"':''}>${l.map(o=>`<li>${T(o)}</li>`).join('')}</ul>`;
  const B=b=>({head:()=>`<h1>${T(b[1])}</h1>${b[2]?`<p class="sub">${T(b[2])}</p>`:''}<small class="artm">${cat(a)} · ${dt(a)}</small>`,keys:()=>`<div class="key"><h2>${T(b[1])}</h2>${li(b[2])}</div>`,h2:()=>`<h2>${T(b[1])}</h2>`,h3:()=>`<h3>${T(b[1])}</h3>`,h4:()=>`<h4>${T(b[1])}</h4>`,p:()=>`<p>${T(b[1])}</p>`,note:()=>`<p class="nt">${T(b[1])}</p>`,fx:()=>`<div class="fx">${esc(b[1])}</div>`,ul:()=>li(b[1],b[2]),chips:()=>`<div class="chipz">${b[1].map(o=>`<span>${T(o)}</span>`).join('')}</div>`,spec:()=>`<dl>${b[1].map(r=>`<dt>${T(r[0])}</dt><dd>${T(r[1])}</dd>`).join('')}</dl>`,cards:()=>`<div class="cz">${b[1].map(r=>`<div><h3>${T(r[0])}</h3><p>${T(r[1])}</p></div>`).join('')}</div>`,table:()=>`<div class="tw"><table>${b[1].map((r,i)=>`<tr>${r.map(o=>i?`<td>${T(o)}</td>`:`<th>${T(o)}</th>`).join('')}</tr>`).join('')}</table></div>`})[b[0]]();
- const go=a.c=='prog'||a.c=='single'?a.c:'',nx=ARTS[(ARTS.indexOf(a)+1)%ARTS.length];
+ const go=a.c=='prog'||a.c=='single'?a.c:a.id in ARTL?'life':'',nx=ARTS[(ARTS.indexOf(a)+1)%ARTS.length];
  box.innerHTML=`<article class="artp"><img src="a/art/${a.id}.webp" alt="" width="1032" height="256">${a.b[0][0]=='head'?'':`<h1>${T(a.t)}</h1><small class="artm">${cat(a)} · ${dt(a)}</small>`}${a.b.map(B).join('')}<div class="artn">${go?`<button class="cta" data-open="${go}"${a.id in ARTL?` data-lt="${ARTL[a.id]}"`:''}>${T(P2('See it in the Lens Demo','دیدن در دموی عدسی','شاهدها في عرض العدسات'))}</button>`:''}<button class="cta ghost" data-open="articles/${nx.id}">${T(P2('Next article','مقاله بعدی','المقال التالي'))}</button></div></article>`;
  box.scrollTop=keep?st:0;artWas=a.id}
 $('#artB').addEventListener('click',e=>{const b=e.target.closest('[data-af]');if(b){artF=b.dataset.af;artRender()}const l=e.target.closest('[data-lt]');if(l&&typeof ST!='undefined'){ST.life.lt=+l.dataset.lt;seen.life=0}});
@@ -681,7 +689,7 @@ function thGeo(P,n,ct0){const H=30,F1=P<0?Math.max(.5,4+P*.25):Math.min(10,4+P*.
  const raw=y=>s(-R2,y)-s(R1,y);const min=Math.min(raw(0),raw(H));const base=P<0?ct0:1.0;const t0=base-min;
  const pts=[];for(let i=0;i<=40;i++){const y=-H+i*H/20;const z1=s(R1,y);pts.push([y,z1,z1-(raw(y)+t0)])}
  return {ct:raw(0)+t0,et:raw(H)+t0,pts}}
-function thSVG(P,n,ct0,lab){const g=thGeo(P,n,ct0),k=4.6,kx=4.6*1.5,cx=118,cy=150;
+function thSVG(P,n,ct0,lab){const g=thGeo(P,n,ct0),k=4.6,kx=4.6,cx=118,cy=150;
  const X=z=>cx+z*kx,Y=y=>cy+y*k;let fr='',bk='';
  g.pts.forEach(([y,z1,z2],i)=>{fr+=(i?'L':'M')+X(-z1).toFixed(1)+' '+Y(y).toFixed(1);});
  for(let i=g.pts.length-1;i>=0;i--){const [y,z1,z2]=g.pts[i];bk+='L'+X(-z2).toFixed(1)+' '+Y(y).toFixed(1)}
@@ -711,7 +719,7 @@ function th3dInit(){if(T3.ready)return T3.ready;T3.ready=(async()=>{
  Object.assign(T3,{THREE,L,r,sc,cam,grp,sh,turn:new L.Turn(THREE,thBar)});return T3})();return T3.ready}
 function th3dMesh(P,n,ct0){const g=thGeo(P,n,ct0),F1=P<0?Math.max(.5,4+P*.25):Math.min(10,4+P*.6),F2=P-F1,R1=(n-1)*1000/F1,R2=F2===0?1e9:(n-1)*1000/F2;
  const s=(R,y)=>R>0?R-Math.sqrt(Math.max(0,R*R-y*y)):-(-R-Math.sqrt(Math.max(0,R*R-y*y)));
- const raw=y=>s(-R2,y)-s(R1,y),t0=g.ct-raw(0),EX=1.5,zf=r=>-s(R1,r),zb=r=>zf(r)-(raw(r)+t0)*EX;return T3.L.makeLens(T3.THREE,zf,zb,30)}
+ const raw=y=>s(-R2,y)-s(R1,y),t0=g.ct-raw(0),EX=1,zf=r=>-s(R1,r),zb=r=>zf(r)-(raw(r)+t0)*EX;return T3.L.makeLens(T3.THREE,zf,zb,30)}
 function thBar(){const t=T3.turn;document.querySelectorAll('#thV [data-v]').forEach(b=>b.classList.toggle('on',!!t&&(b.dataset.v=='auto'?t.auto:!t.auto&&t.view==b.dataset.v)))}
 async function th3dRender(){
  try{await th3dInit()}catch(e){console.error(e);return false}
@@ -728,8 +736,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('#thS [data-i],#t
  if(b.dataset.i!=null){const i=+b.dataset.i;if(i<0)thSel=[0,1,2,3];else if(thSel.length==4)thSel=[i];else if(thSel.includes(i)){if(thSel.length>1)thSel=thSel.filter(x=>x!=i)}else thSel=[...thSel,i].sort();thRender()}
  else if(T3.turn){b.dataset.v=='auto'?T3.turn.toggle():T3.turn.set(b.dataset.v)}});
 
-const SCENES=[['cam','Camera'],['night','Night drive'],['day','Day drive'],['coast','Coastal road'],['pond','Fish pond']];
-const scOk=(k,id)=>!(k=='night'&&(id=='photo'||id=='polar'))&&!(k=='pond'&&id!='polar');
+const SCENES=[['cam','Camera'],['night','Night drive'],['day','Day drive'],['coast','Coastal road'],['pond','Fish pond'],['garden','Garden'],['city','City road'],['path','Park path'],['office','Office'],['cockpit','Cockpit']];const IMS=['garden','city','path','office','cockpit'];const M10=['prog','bifocal','life'];
+const scOk=(k,id)=>!(k=='night'&&(id=='photo'||id=='polar'))&&!(k=='pond'&&id!='polar')&&!(IMS.includes(k)&&(!M10.includes(id)||(k=='cockpit'&&id!='life')));
 const SCZ={day:1.12,coast:1.2,night:1.2,pond:1.02};let pondWas=false;
 
 const SVI={.24:{en:'<b>EMAAR AI</b> (mimesys® Essence) — AI turns real gaze-dynamics data into a single vision lens tuned to how the wearer looks. Better visual posture, wider intermediate and near field, digital-ready clarity. 3 versions: children, young wearers and pre-presbyopes. Free Form, from spherical semi-finished blanks; works with every index and AR coating.',
@@ -738,19 +746,106 @@ ar:'<b>EMAAR AI</b> (mimesys® Essence) — يحوّل الذكاء الاصطن
 .14:{en:'<b>EMAAR VR</b> (mimesys® with VR) — a VR headset maps the wearer\'s gaze dynamics (VMAP code) and Morphing builds the lens surface from scratch for that map. Technologies: Gaze Analyzer, ClearView, ErgoPath, ThinMax, Binocular Balance, OptiMesh, Digital Profile. Order data: IPD/NPD, fitting height, wrap, pantoscopic angle, VMAP, HBOX, VBOX, NWD, BVD + prescription.',
 fa:'<b>EMAAR VR</b> (mimesys® with VR) — هدست VR حرکت نگاه کاربر را نقشه‌برداری می‌کند (کد VMAP) و فناوری Morphing سطح لنز را از صفر برای همان نقشه می‌سازد. فناوری‌ها: Gaze Analyzer، ClearView، ErgoPath، ThinMax، Binocular Balance، OptiMesh، Digital Profile. اطلاعات سفارش: IPD/NPD، ارتفاع نصب، Wrap، زاویه‌ی پانتوسکوپیک، VMAP، HBOX، VBOX، NWD، BVD و نسخه.',
 ar:'<b>EMAAR VR</b> (mimesys® with VR) — ترسم نظارة VR خريطة حركة نظر المستخدم (رمز VMAP) وتبني تقنية Morphing سطح العدسة من الصفر وفقها. التقنيات: Gaze Analyzer وClearView وErgoPath وThinMax وBinocular Balance وOptiMesh وDigital Profile. بيانات الطلب: IPD/NPD، ارتفاع التركيب، الانحناء، الزاوية البانتوسكوبية، VMAP، HBOX، VBOX، NWD، BVD والوصفة.'}};
+const LIFE=[
+ {n:'EMAAR Anti Fatigue',z:'anti',sc:'office',d:'A single vision lens with a small power boost at the bottom. Relaxes the eyes during long hours with screens and phones.'},
+ {n:'EMAAR Drive Single Vision',z:'sv',sc:'city',d:'Clear from edge to edge for driving, with a night vision zone just above the pupil.'},
+ {n:'RIVAL DrivePro',z:'drive',sc:'city',d:'Progressive lens for drivers: a very wide road view on top, dashboard and mirrors in the middle, near at the bottom.'},
+ {n:'RIVAL SportPro',z:'sport',sc:'path',d:'Progressive lens for sport and wrapped frames: the distance field is open from side to side.'},
+ {n:'RIVAL Office',z:'office',sc:'office',d:'Clear from the desk up to the distance you choose. Everything further away stays soft.'},
+ {n:'EMAAR OfficePro',z:'office',pro:1,sc:'office',d:'Clear from the desk up to the distance you choose. Everything further away stays soft.'},
+ {n:'EMAAR Pilot',z:'pilot',sc:'cockpit',d:'Near at the bottom, instruments in the middle and a second near area at the top for the overhead panel.'},
+ {n:'EMAAR Myopia Control',z:'myo',sc:'path',d:'For children: a clear centre with a treatment zone around it that helps slow down myopia.'}];
+/* outlines measured from the reference lenses (lens box -1..1, y down) */
+const RIMP=[[0,-1],[.29,-.978],[.64,-.86],[.9,-.61],[.994,-.27],[.965,.17],[.86,.53],[.68,.79],[.42,.945],[.13,1]];
+const RIM=[...RIMP,...RIMP.slice().reverse().map(([x,y])=>[-x,y]).slice(0,-1)];
+const ZL={
+ drive:[[[-1.02,.185],[-.83,.165],[-.646,.16],[-.434,.217],[-.30,.34],[-.283,.486],[-.35,.70],[-.415,.83],[-.445,1.05]],[[1.02,.195],[.83,.17],[.627,.16],[.39,.17],[.2,.27],[.137,.457],[.163,.69],[.19,.86],[.19,1.05]]],
+ sport:[[[-1.02,.12],[-.83,.11],[-.646,.11],[-.363,.139],[-.22,.225],[-.193,.34],[-.245,.53],[-.363,.717],[-.434,.86],[-.45,1.05]],[[1.02,.12],[.85,.11],[.675,.11],[.368,.159],[.238,.24],[.217,.37],[.274,.558],[.32,.746],[.333,1.05]]],
+ pilot:[[[-1.02,-.425],[-.764,-.4],[-.505,-.266],[-.316,-.064],[-.26,.08],[-.316,.24],[-.48,.486],[-.575,.66],[-.60,.87],[-.6,1]],[[1.02,-.425],[.769,-.393],[.51,-.25],[.333,-.05],[.28,.08],[.333,.24],[.486,.457],[.604,.673],[.623,.86],[.62,1]]],
+ anti:[[[-1.05,-.32],[-.98,-.17],[-.917,.05],[-.89,.28],[-.885,.6]],[[1.05,-.32],[.98,-.17],[.91,.05],[.885,.28],[.885,.6]]]};
+const PARC=[[-.76,-1.02],[-.653,-.85],[-.41,-.67],[0,-.592],[.415,-.67],[.663,-.873],[.77,-1.02]];
+const cr=(P,cl)=>{const n=P.length,g=i=>cl?P[(i+n)%n]:P[Math.max(0,Math.min(n-1,i))];let d='M'+P[0].map(v=>v.toFixed(4)).join(' ');for(let i=0;i<(cl?n:n-1);i++){const a=g(i-1),b=g(i),c=g(i+1),e=g(i+2);d+='C'+[b[0]+(c[0]-a[0])/6,b[1]+(c[1]-a[1])/6,c[0]-(e[0]-b[0])/6,c[1]-(e[1]-b[1])/6,c[0],c[1]].map(v=>v.toFixed(4)).join(' ')}return d+(cl?'Z':'')};
+const RIMD=cr(RIM,true);
+/* higher addition: narrower corridor and stronger side blur */
+const nar=(P,add,w=1)=>P.map(([x,y])=>{const k=(add-2)*.105*w*Math.max(0,1-Math.abs(x)*.8);return[x-Math.sign(x)*k,y-(add-2)*.02*w*(y<.4?1:0)]});
+function zones(){ // -> side lines, near shapes, strengths
+ const s=ST[cur.id];let side=[],seg='',ramp=null,extra='',ad=s.add||1,veil=.72,near=9,path='';const inx=v=>v/26,iny=v=>v/21;
+ if(cur.id=='prog'){let z=PZ[s.w];const wide=(k)=>PZ[1].map(([x,y])=>[Math.min(1.02,x+k*(1.05-x)),y*(1-k*.9)-k*.12]);if(s.w==1.08)z=wide(.12);if(s.w==1.16)z=wide(.24);if(s.w<0)z=[[1.02,.72],[.9,.62],[.76,.42],[.67,.2],[.64,0],[.66,-.2],[.72,-.42],[.8,-.62],[.86,-.85]];
+  z=[...z];const f=z[0],l=z[z.length-1],l2=z[z.length-2];if(f[0]<1.02)z.unshift([1.04,f[1]+.01]);if(l[1]>-1){const t=.5;z.push([l[0]+(l[0]-l2[0])*t*2,l[1]+(l[1]-l2[1])*t*2])}
+  const R=nar(z.map(([x,y])=>[x,-y]),s.add);const dx=inx(s.ins-2.5),sh=(P,sg)=>P.map(([x,y])=>[x+dx*Math.max(0,Math.min(1,(y+.1)/.8)),y]);side=[sh(R.map(([x,y])=>[-x,y])),sh(R)];ramp=[.3,.55];
+  if(s.path||s.map){const y0=-iny(2),y1=y0+iny(s.cor),x1=inx(s.ins),q=t=>[x1*t*t*(3-2*t),y0+(y1-y0)*t];path={p:cr(Array.from({length:9},(_,i)=>q(i/8))),t:Array.from({length:s.cor+1},(_,i)=>q(i/s.cor)),a:q(0),b:q(1)}}}
+ else if(cur.id=='bifocal'){const e=s.seg?[.03,.86,.6,.63]:[.03,.66,.35,.427],[x,y,a,b]=e;seg=`M${x-a} ${y}A${a} ${b} 0 1 1 ${x+a} ${y}A${a} ${b} 0 1 1 ${x-a} ${y}Z`;extra=seg;near=4+s.add*3}
+ else{const L=LIFE[s.lt];
+  if(L.z=='drive'||L.z=='sport'||L.z=='pilot'){side=ZL[L.z].map(P=>nar(P,s.add,.8));if(L.z=='pilot')extra=cr(PARC)}
+  else if(L.z=='anti'){side=ZL.anti;ad=.75;veil=.5}
+  else if(L.z=='office'){const k=L.pro?.1:0,R=nar([[1.04,-.5],[.9,-.45],[.76,-.3],[.68,-.08],[.655,.14],[.68,.36],[.75,.6],[.8,.85],[.81,1.05]].map(([x,y])=>[Math.min(1.04,x+k*(1.1-x)),y]),s.add);side=[R.map(([x,y])=>[-x,y]),R]}
+  else if(L.z=='sv'){extra='M-.155 -.2A.155 .19 0 1 1 .155 -.2A.155 .19 0 1 1 -.155 -.2Z';ad=0}
+  else if(L.z=='myo'){extra='M-.2 0A.2 .27 0 1 1 .2 0A.2 .27 0 1 1 -.2 0Z';ad=0;veil=.55}}
+ if(side.length&&cur.id!='life'||['drive','sport','pilot','office'].includes(cur.id=='life'?LIFE[s.lt].z:''))veil=Math.min(.95,.42+.15*ad);return{side,seg,ramp,extra,ad,veil,near,path,myo:cur.id=='life'&&LIFE[s.lt].z=='myo'}}
+const ZW=512,ZH=418;let zkey='',Z0=null;
+function buildZones(){const s=ST[cur.id],k=cur.id+JSON.stringify([s.w,s.add,s.seg,s.lt,s.lines,s.bo,s.od,s.map,s.ins,s.cor]);if(k===zkey)return Z0;zkey=k;const z=Z0=zones();
+ const mask=f=>{const c=document.createElement('canvas');c.width=ZW;c.height=ZH;const g=c.getContext('2d',{willReadFrequently:true});g.setTransform(ZW/2.1,0,0,ZH/2.1,ZW/2,ZH/2);g.fillStyle='#fff';f(g);return g.getImageData(0,0,ZW,ZH).data};
+ const I=mask(g=>g.fill(new Path2D(RIMD))),B=mask(g=>z.side.forEach(P=>{const p=new Path2D(cr(P)+`L${3*Math.sign(P[0][0])} ${P[P.length-1][1]}L${3*Math.sign(P[0][0])} ${P[0][1]}Z`);g.fill(p)})),S=z.seg?mask(g=>g.fill(new Path2D(z.seg))):null;
+ const O=new Uint8Array(ZW*ZH*4),T=new Float32Array(ZW*ZH);
+ for(let y=0;y<ZH;y++)for(const d of [-1,1]){let a=-1,b=-1;for(let x=d<0?ZW/2-1:ZW/2;x>=0&&x<ZW;x+=d){const i=(y*ZW+x)*4+3;if(B[i]>127){if(a<0)a=x}if(I[i]>20)b=x}if(a>=0&&b>=0){const w=Math.max(ZW*.07,Math.abs(b-a));for(let x=a;x>=0&&x<ZW;x+=d)T[y*ZW+x]=Math.min(1,Math.abs(x-a)/w)}}
+ for(let y=0;y<ZH;y++)for(let x=0;x<ZW;x++){const i=y*ZW+x,j=i*4,b=B[j+3]/255,t=T[i],v=(y/ZH*2-1)*1.05,u=(x/ZW*2-1)*1.05;let bl=b*Math.pow(t,.95),ve=0; /* the blur itself is the gradient: zero at the line, strongest at the rim */
+  if(z.myo){const e=Math.hypot(u/.2,v/.27),m=Math.max(0,Math.min(1,(e-1)/1.6));bl=m*.4}
+  if(s.map){bl=b*Math.pow(Math.min(1,t*(.62+.2*(s.add||0))*(s.cmpA==null?1:1)),.8)}O[j]=bl*255;O[j+1]=ve*255;O[j+2]=I[j+3];O[j+3]=S?S[j+3]:z.ramp?(1-b)*255*Math.max(0,Math.min(1,(v-z.ramp[0]+.2)/(z.ramp[1]-z.ramp[0]))):255}
+ P3.O=O;gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,zt);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,ZW,ZH,0,gl.RGBA,gl.UNSIGNED_BYTE,O);
+ const ln=(d,o=1,w=2.2,x='')=>`<path d="${d}" stroke="#1d1640" stroke-opacity="${.16*o}" stroke-width="${w+1.6}"/><path d="${d}" stroke="#fff" stroke-opacity="${o}" stroke-width="${w}" ${x}/>`,on=s.lines||z.myo;
+ let dots='';if(0)for(let r=1;r<7;r++)for(let i=0,n=10+r*7;i<n;i++){const a=i/n*Math.PI*2+r*.3,e=1.15+r*.52,x=Math.cos(a)*.2*e*1.12,y=Math.sin(a)*.27*e;dots+=`M${x.toFixed(3)} ${y.toFixed(3)}h.0001`}
+ $('#rimCp').setAttribute('d',RIMD);let pth='';if(z.path){const q=z.path,E=(x,y,r)=>`M${x-r} ${y}A${r} ${r*1.225} 0 1 1 ${x+r} ${y}A${r} ${r*1.225} 0 1 1 ${x-r} ${y}Z`;pth=`<path d="${q.p}" stroke="#fff" stroke-opacity=".5" stroke-width="15" stroke-linecap="round"/>${q.t.map(([x,y],i)=>`<path d="M${x-.062} ${y}H${x+.062}" stroke="#1d1640" stroke-opacity=".55" stroke-width="1.6"/>`).join('')}<path d="${E(q.a[0],q.a[1],.035)}" stroke="#fff" stroke-width="2.4" style="fill:#1d1640aa"/><path d="M${q.a[0]-.05} ${q.a[1]}h.1M${q.a[0]} ${q.a[1]-.06}v.12" stroke="#fff" stroke-width="2"/><path d="${E(q.b[0],q.b[1],.05)}" stroke="#fff" stroke-width="3" style="fill:#e31e8f"/>`}
+ $('#zg').innerHTML=`<g clip-path="url(#rimC)">${on&&!s.map?z.side.map(P=>ln(cr(P))).join('')+(z.extra?ln(z.extra,1,2.2):''):z.seg?ln(z.seg,.22,1.4):''}${dots?`<path d="${dots}" stroke="#fff" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/>`:''}${pth}</g><path d="${RIMD}" stroke="#1d1640" stroke-opacity=".14" stroke-width="4"/><path d="${RIMD}" stroke="url(#rimG)" stroke-width="2.4"/>`;
+ return z}
+/* the same progressive lens as a turning 3D object, with its distortion map */
+const P3={on:false,key:'',raf:0};
+async function p3Open(){try{await th3dInit()}catch(e){toast('3D is not available here.');return}
+ const s=ST.prog;s.map=1;s.path=1;renderPanels();const T=T3.THREE,c=$('#p3');
+ if(!P3.r){P3.r=new T.WebGLRenderer({canvas:c,antialias:true,alpha:true});P3.r.setClearColor(0,0);P3.r.outputColorSpace=T.LinearSRGBColorSpace;P3.sc=new T.Scene();P3.cam=new T.PerspectiveCamera(22,1,1,1000);P3.turn=new T3.L.Turn(T,()=>{});P3.turn.bind(c)}
+ P3.turn.q.setFromEuler(new T.Euler(.12,.75,0));P3.turn.auto=false;P3.on=true;c.hidden=$('#p3b').hidden=false;P3.key='';if(!P3.raf)P3.raf=requestAnimationFrame(p3Loop)}
+function p3Close(){P3.on=false;$('#p3').hidden=$('#p3b').hidden=true}
+function p3Mesh(){const T=T3.THREE,s=ST.prog,N=140,pts=[],A=27,B=22;buildZones();const pa=document.createElementNS('http://www.w3.org/2000/svg','path');pa.setAttribute('d',RIMD);const len=pa.getTotalLength();for(let i=0;i<N;i++){const q=pa.getPointAtLength(len*(1-i/N));pts.push([q.x*A,-q.y*B])}
+ let ar=0;pts.forEach((p,i)=>{const q=pts[(i+1)%N];ar+=p[0]*q[1]-q[0]*p[1]});if(ar<0)pts.reverse();
+ const n=1.6,sg=(F,r)=>{if(Math.abs(F)<1e-6)return 0;const R=(n-1)*1000/Math.abs(F);return Math.sign(F)*(R-Math.sqrt(Math.max(0,R*R-r*r)))},F1=Math.max(.5,Math.min(10,s.pw>0?s.pw+5:s.pw/2+5)),adp=(x,y)=>s.add*Math.max(0,Math.min(1,(-y+2)/s.cor))*.55,ed=(x,y)=>{const r=Math.hypot(x,y);return -sg(F1,r)-sg(s.pw+adp(x,y)-F1,r)},tc=Math.max(1.8,1.3-Math.min(...pts.map(p=>ed(p[0],p[1])))),zf=(x,y)=>-sg(F1,Math.hypot(x,y))+3,zb=(x,y)=>zf(x,y)-tc-ed(x,y);
+ const g=new T.Group(),lens=T3.L.makeCutLens(T,pts,zf,zb,3);g.add(lens);
+ const c=document.createElement('canvas');c.width=1024;c.height=836;const x=c.getContext('2d'),im=x.createImageData(ZW,ZH),O=P3.O;for(let i=0;i<ZW*ZH;i++){let h=O[i*4]/255*O[i*4+2]/255;h=Math.min(1,h*h*1.25);h=h*h*(3-2*h);const st=[[0,[13,64,242]],[.25,[0,204,255]],[.5,[51,230,64]],[.72,[255,230,13]],[.92,[235,41,20]],[1.01,[235,41,20]]];let k=0;while(h>st[k+1][0])k++;const f=(h-st[k][0])/(st[k+1][0]-st[k][0]);for(let m=0;m<3;m++)im.data[i*4+m]=st[k][1][m]+(st[k+1][1][m]-st[k][1][m])*f;im.data[i*4+3]=235*Math.max(0,Math.min(1,(h-.03)/.19))}
+ const t=document.createElement('canvas');t.width=ZW;t.height=ZH;t.getContext('2d').putImageData(im,0,0);x.drawImage(t,0,0,1024,836);
+ const q=Z0.path;if(q){x.setTransform(1024/2.1,0,0,836/2.1,512,418);x.lineCap='round';x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=.045;x.stroke(new Path2D(q.p));x.strokeStyle='rgba(20,30,70,.7)';x.lineWidth=.007;q.t.forEach(([u,v])=>{x.beginPath();x.moveTo(u-.06,v);x.lineTo(u+.06,v);x.stroke()});const el=(u,v,r,f)=>{x.beginPath();x.ellipse(u,v,r,r*1.225,0,0,7);x.fillStyle=f;x.fill();x.strokeStyle='#fff';x.lineWidth=.014;x.stroke()};el(q.a[0],q.a[1],.035,'#1d1640');el(q.b[0],q.b[1],.05,'#e31e8f')}
+ const tx=new T.CanvasTexture(c);tx.anisotropy=8;const NR=20,po=[],uv=[],ix=[];po.push(0,0,zf(0,0)+.06);uv.push(.5,.5);for(let i=1;i<=NR;i++)for(const p of pts){const u=p[0]*i/NR*.995,v=p[1]*i/NR*.995;po.push(u,v,zf(u,v)+.06);uv.push(.5+u/A/2.1,.5+v/B/2.1)}for(let j=0;j<N;j++)ix.push(0,1+j,1+(j+1)%N);for(let i=0;i<NR-1;i++)for(let j=0;j<N;j++){const a=1+i*N+j,b=1+i*N+(j+1)%N;ix.push(a,a+N,b+N,a,b+N,b)}
+ const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(po,3));ge.setAttribute('uv',new T.Float32BufferAttribute(uv,2));ge.setIndex(ix);const me=new T.Mesh(ge,new T.MeshBasicMaterial({map:tx,transparent:true,side:T.DoubleSide,depthWrite:false,toneMapped:false}));me.renderOrder=3;g.add(me);return g}
+function p3Loop(t){P3.raf=0;if(!P3.on)return;if($('#view').hidden||cur.id!='prog'){p3Close();return}P3.raf=requestAnimationFrame(p3Loop);const s=ST.prog,k=JSON.stringify([s.w,s.add,s.pw,s.ins,s.cor]);if(k!==P3.key){P3.key=k;if(P3.g){P3.sc.remove(P3.g);P3.g.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose?.()})}P3.g=p3Mesh();P3.sc.add(P3.g)}
+ const c=$('#p3'),w=c.clientWidth,h=c.clientHeight;if(!w)return;if(P3.w!==w||P3.h!==h){P3.w=w;P3.h=h;P3.r.setPixelRatio(Math.min(2,devicePixelRatio||1));P3.r.setSize(w,h,false);P3.cam.aspect=w/h}
+ P3.cam.position.set(0,0,Math.max(33/Math.tan(.192),33/Math.tan(.192)/(w/h)));P3.cam.updateProjectionMatrix();P3.turn.step(t);P3.g.quaternion.copy(P3.turn.q);P3.r.render(P3.sc,P3.cam)}
+document.addEventListener('click',e=>{const b=e.target.closest('#p3b [data-p]');if(!b)return;const v=b.dataset.p;v=='x'?p3Close():v=='auto'?P3.turn.toggle():P3.turn.set(v)});
+/* room seen from above: how far the office lens stays clear */
+function planSVG(d){const cx=100,cy=172,R={1:34,2:66,4:132}[d],pt=(r,a)=>`${cx+r*Math.sin(a)} ${cy-r*Math.cos(a)}`,A=1.02;
+ return `<svg viewBox="0 0 200 200"><rect width="200" height="200" fill="#e9eef4"/><g fill="none" stroke="#dbe2ea">${Array.from({length:12},(_,i)=>`<path d="M0 ${i*17+6}H200"/>`).join('')}</g><rect x="40" y="38" width="120" height="82" rx="3" fill="#cfdbe6"/><path d="M${cx} ${cy}L${pt(210,-A)}A210 210 0 0 1 ${pt(210,A)}Z" fill="#bfe2f5" opacity=".38"/><path d="M${cx} ${cy}L${pt(R,-A)}A${R} ${R} 0 0 1 ${pt(R,A)}Z" fill="#7cc7f2" opacity=".42"/>
+ <g><rect x="52" y="22" width="96" height="28" rx="6" fill="#fff"/><rect x="58" y="30" width="26" height="17" rx="3" fill="#4fa3b8"/><rect x="116" y="30" width="26" height="17" rx="3" fill="#4fa3b8"/><rect x="74" y="72" width="52" height="27" rx="2" fill="#fff"/><circle cx="88" cy="84" r="4" fill="#3d4a5c"/><rect x="100" y="78" width="16" height="11" fill="#b9c8d6"/><rect x="26" y="82" width="26" height="26" rx="6" fill="#fff" transform="rotate(-24 39 95)"/></g>
+ <rect x="58" y="146" width="84" height="26" rx="2" fill="#fff"/><rect x="87" y="149" width="26" height="15" rx="2" fill="#53607a"/><rect x="64" y="150" width="14" height="17" fill="#dfe6ee"/><circle cx="100" cy="182" r="8" fill="#3a2d28"/><path d="M84 197q16-15 32 0" fill="#1d1640"/>
+ ${[1,2,4].map(k=>{const r={1:34,2:66,4:132}[k];return `<path d="M${pt(r,-A)}A${r} ${r} 0 0 1 ${pt(r,A)}" fill="none" stroke="#0a9bea" stroke-width="${k==d?5:1.6}" stroke-opacity="${k==d?1:.45}"/>`}).join('')}<text x="${cx}" y="${cy-R-(d==4?-15:5)}" text-anchor="middle" font-size="13" font-weight="800" fill="#0a5f9a" font-family="Manrope">${d} m</text></svg>`}
+const NEAR={el:null,w:1,h:1};{const im=new Image();im.onload=()=>{NEAR.el=im;NEAR.w=im.width;NEAR.h=im.height;NEAR.up=1};im.src='a/tablet.webp'}
+const DEP={up:0};{const im=new Image();im.onload=()=>{DEP.el=im;DEP.up=1};im.src='a/office-depth.png'}
 const MODS=[
 {id:'single',mode:6,t:'Single Vision',e:'Single Vision Lenses',d:'Edge clarity across designs',
  lens:{k:'design',o:[['RIVAL Power Remove',1],['RIVAL Remove',.82],['EMAAR Version',.66],['EMAAR Monopol',.5],['EMAAR Multi',.36],['EMAAR AI',.24],['EMAAR VR',.14]]},
  ctl:[{t:'info',f:s=>SVI[s.design]?L3(SVI[s.design]):'Move between designs to compare how sharp the lens stays toward the edge.'},{t:'range',k:'sph',l:'Sphere',min:-10,max:8,step:.25,f:dio},{t:'range',k:'cyl',l:'Cylinder',min:-4,max:0,step:.25,f:dio},{t:'range',k:'ax',l:'Axis',min:0,max:180,step:5,f:v=>v+'°'}],
  def:{design:.36,sph:-4,cyl:-1.5,ax:90}},
-{id:'prog',mode:7,t:'Progressive',e:'Progressive Lenses',d:'Far, intermediate and near zones',
+{id:'prog',mode:10,scene:'path',t:'Progressive',e:'Progressive Lenses',d:'Far, intermediate and near zones',
  lens:{k:'w',o:[['RIVAL Normal',.4],['RIVAL Grand',.48],['RIVAL Pro',.66],['EMAAR Fine',.52],['EMAAR Better',.7],['EMAAR Top',.85],['EMAAR Max level',1],['EMAAR AI',1.08],['EMAAR VR',1.16],['EMAAR Office Pro',-1]]},
- ctl:[{t:'range',k:'pw',l:'Distance power',min:-6,max:6,step:.25,f:dio},{t:'range',k:'add',l:'Addition',min:.75,max:3.5,step:.25,f:dio},{t:'toggle',k:'lines',l:'Show vision zones'}],
- def:{w:1,pw:0,add:2,lines:1}},
+ ctl:[{t:'range',k:'pw',l:'Distance power',min:-6,max:6,step:.25,f:dio},{t:'range',k:'add',l:'Addition',min:.75,max:3.5,step:.25,f:dio},{t:'multi',l:'Show',o:[['Zone lines','lines'],['Zone names','names'],['Reading tablet','tab'],['Distortion map','map'],['Corridor','path']]},{t:'btn',k:'v3',l:'Turn the lens in 3D'},{t:'range',k:'ins',l:'Near inset',min:0,max:5,step:.25,f:v=>v.toFixed(2)+' mm',if:s=>s.path||s.map},{t:'range',k:'cor',l:'Corridor length',min:9,max:17,step:1,f:v=>v+' mm',if:s=>s.path||s.map}],
+ def:{w:1,pw:0,add:2,lines:1,names:0,tab:0,map:0,path:0,ins:2.5,cor:14}},
+{id:'bifocal',mode:10,scene:'garden',t:'Bifocal',e:'Bifocal Lenses',d:'Invisible near segment',
+ lens:{k:'br',o:[['RIVAL Bifocal Invisible',0],['EMAAR Bifocal Invisible',1]]},
+ ctl:[{t:'chips',k:'seg',l:'Near segment',o:[['Round · 32 mm',0],['Wide · 40 mm',1]]},{t:'range',k:'add',l:'Addition',min:.75,max:3.5,step:.25,f:dio},{t:'multi',l:'Show',o:[['Segment line','lines'],['Zone names','names'],['Reading tablet','tab']]},{t:'info',f:()=>'The near segment is processed digitally, so its line is almost invisible to other people. It is drawn here only to explain the lens.'}],
+ def:{br:0,seg:0,add:2,lines:1,names:0,tab:1}},
+{id:'life',mode:10,t:'Lifestyle',e:'Lifestyle Lenses',d:'Office, driving, sport, pilot and more',
+ lens:{k:'lt',o:LIFE.map((x,i)=>[x.n,i])},
+ ctl:[{t:'info',f:s=>LIFE[s.lt].d},{t:'chips',k:'od',l:'Clear up to',if:s=>LIFE[s.lt].z=='office',o:[['1 m',1],['2 m',2],['4 m',4]]},{t:'chips',k:'bo',l:'Near power boost',if:s=>LIFE[s.lt].z=='anti',o:[['+0.50',.5],['+0.75',.75],['+1.00',1]]},{t:'range',k:'add',l:'Addition',min:.75,max:3.5,step:.25,f:dio,if:s=>!['sv','anti','myo'].includes(LIFE[s.lt].z)},{t:'btn',k:'myo',l:'Open the EMAAR Myopia Control guide',if:s=>LIFE[s.lt].z=='myo'},{t:'multi',l:'Show',o:[['Zone lines','lines'],['Zone names','names']],if:s=>LIFE[s.lt].z!='myo'}],
+ def:{lt:0,od:2,bo:.75,add:2,lines:1,names:0}},
 {id:'tint',mode:1,t:'Tinted',e:'Tinted Lenses',d:'Try any color and density',
  lens:{k:'grad',o:[['Tint — Solid',0],['Tint — Gradient',1],['Mirror',2],['Medical Filter',3]]},
  ctl:[{t:'info',if:s=>s.grad==3,f:medInfo},{t:'sw',k:s=>s.grad==3?'med':s.grad==2?'mir':'col',l:'Color',o:s=>s.grad==3?MED:s.grad==2?MIRRORS:TINTS},{t:'chips',k:'den',l:'Density',if:s=>s.grad!=3,o:[['10%',.1],['25%',.25],['50%',.5],['75%',.75],['85%',.85]]}],
- def:{grad:0,col:1,mir:2,med:0,den:.5}},
+ def:{grad:0,col:1,mir:0,med:0,den:.5}},
 {id:'photo',mode:2,t:'Photochromic',e:'Photochromic Lenses',d:'Darkens in sunlight',
  lens:{k:'v',o:[['In-mass photochromic',0],['Spin Coat photochromic',1],['Transitions GEN 8',2],['Transitions GEN S',3]]},
  ctl:[{t:'sw',k:s=>s.v==3?'gcol':'col',l:s=>s.v==3?'Color · 8 GEN S colours':'Color',o:s=>s.v==3?GENS:PHOTO},{t:'range',k:'uv',l:'Sunlight (UV)',min:0,max:100,step:1,f:pct},{t:'btn',k:'go',l:'Simulate going outside'},{t:'btn',k:'tl',l:'Timing & comparison'}],
@@ -784,6 +879,8 @@ const lensI=(inner,bg='')=>`<g clip-path="url(#nC)">${bg}</g>${inner}<path d="${
 const INNER={
 single:lensI(`<circle cx="36" cy="26" r="2.4" fill="url(#nG)"/><circle cx="36" cy="26" r="8" ${A} opacity=".55"/>`),
 prog:lensI(`<path d="M27 14C31 22 31 30 29 38M45 14C41 22 41 30 43 38" ${A}/>`),
+bifocal:lensI(`<path d="M25 43C24 32 29 27 36 27C43 27 48 32 47 43" ${A}/>`),
+life:lensI(`<path d="M24 32h24M28 32v6M44 32v6M31 31l1-7h9l1 7" ${A}/>`),
 tint:lensI(``,`<rect width="72" height="54" fill="url(#nT)"/>`),
 photo:lensI(`<circle cx="44" cy="25" r="4" ${A}/><path d="M44 16.5v2M44 31.5v2M35.5 25h2M50.5 25h2" ${A}/><path d="M18 37L30 15" ${K} opacity=".35"/>`),
 polar:lensI(`<path d="M17 20H55M15 26H57M18 32H54" ${A}/>`),
@@ -813,15 +910,17 @@ function renderPanels(){
  }).join('');
  document.querySelectorAll('.mods button').forEach(b=>b.classList.toggle('on',b.dataset.open==m.id));
  requestAnimationFrame(()=>{const ob=document.querySelector('.mods button.on'),lb=document.querySelector('.lb.on');[ob,lb].forEach(e=>{if(e){const p=e.parentElement;p.scrollLeft=e.offsetLeft-(p.clientWidth-e.offsetWidth)/2}})});
- $('#zones').innerHTML=m.mode==7?'<span class="zl" id="zF">FAR</span><span class="zl" id="zM">MID</span><span class="zl" id="zN">NEAR</span>':'';
+ if(m.mode!=10)$('#zones').innerHTML=m.mode==7?'<span class="zl" id="zF">FAR</span><span class="zl" id="zM">MID</span><span class="zl" id="zN">NEAR</span>':'';
  if(m.id=='ar')needFx=true;
 }
 function onPanel(e){
  const s=ST[cur.id],b=e.target.closest('button');if(!b)return;
  if(b.dataset.sc){setScene(b.dataset.sc);renderPanels();return}
- if(b.dataset.k){s[b.dataset.k]=+b.dataset.v;if(b.dataset.k=='co'){needFx=true;splash()}renderPanels()}
+ if(b.dataset.k){s[b.dataset.k]=+b.dataset.v;if(b.dataset.k=='lt')setScene(LIFE[s.lt].sc);if(b.dataset.k=='co'){needFx=true;splash()}renderPanels()}
  else if(b.dataset.t){s[b.dataset.t]=s[b.dataset.t]?0:1;if(b.dataset.t=='water'&&s.water)splash();renderPanels()}
  else if(b.dataset.b=='go'){photoAnim=performance.now()}
+ else if(b.dataset.b=='v3'){p3Open()}
+ else if(b.dataset.b=='myo'){location.hash='myopia'}
  else if(b.dataset.b=='tl'){location.hash='photo-timing'}
  else if(b.dataset.b=='tilt'){askTilt()}
  else if(b.dataset.b=='splash'){splash()}
@@ -837,7 +936,7 @@ function show(){
  const id=location.hash.slice(1),m=MODS.find(x=>x.id==id),pt=id=='photo-timing',my=id=='myopia',th=id=='thickness',at=/^articles(\/|$)/.test(id);$('#art').hidden=!at;if(at)artRender();$('#my').hidden=!my;if(my)myRender();$('#th').hidden=!th;if(th)thRender();
  $('#home').hidden=!!m||pt||my||th||at;if(m)lastMod=m.id;document.querySelectorAll('#rail [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go==(m?'lens':pt?'photo-timing':my?'myopia':th?'thickness':at?'articles':'')));$('#view').hidden=!m;$('#pt').hidden=!pt;document.documentElement.classList.toggle('app',!!m||pt||my||th||at);
  if(pt)ptOpen();else ptStop();
- if(m){cur=m;if(!started){started=true;startCam()}if(m.scene&&!seen[m.id])setScene(m.scene);else if(!scOk(scene,m.id)){pondWas=scene=='pond';setScene(pondWas?'coast':'day')}else if(m.id=='polar'&&pondWas){pondWas=false;setScene('pond')}seen[m.id]=1;renderPanels()}
+ if(m){cur=m;if(!started){started=true;startCam()}if(m.id=='life'&&!seen.life)setScene(LIFE[ST.life.lt].sc);else if(m.scene&&!seen[m.id])setScene(m.scene);else if(!scOk(scene,m.id)){pondWas=scene=='pond';setScene(pondWas?'coast':'day')}else if(m.id=='polar'&&pondWas){pondWas=false;setScene('pond')}seen[m.id]=1;renderPanels()}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){location.hash=b.dataset.open}});
 $('#ptHome').onclick=()=>{location.hash='';history.replaceState(null,'',location.pathname+location.search);show()};
@@ -846,10 +945,11 @@ addEventListener('hashchange',show);
 
 /* ---------- sources ---------- */
 const vid=$('#vid');let src=null,started=false,facing='environment',frozen=false,dirty=true,stream=null;
-function setSrc(el,w,h,kind,mirror){src={el,w,h,kind,mirror};dirty=true;$('#src').textContent=kind=='cam'?'Live camera':kind=='photo'?'Your photo':kind=='video'?SCENES.find(x=>x[0]==scene)[1]+' · drag to look around':'Sample image'}
+function setSrc(el,w,h,kind,mirror){src={el,w,h,kind,mirror};dirty=true;$('#src').textContent=kind=='cam'?'Live camera':kind=='photo'?'Your photo':kind=='video'||kind=='img'?SCENES.find(x=>x[0]==scene)[1]+' · drag to look around':'Sample image'}
 const sv=document.createElement('video');sv.muted=true;sv.loop=true;sv.playsInline=true;sv.setAttribute('playsinline','');sv.crossOrigin='anonymous';let pan=0;
-function setScene(k){scene=k;pan=0;
+const IMC={};function setScene(k){scene=k;pan=0;
  if(k=='cam'){sv.pause();if(stream&&vid.videoWidth)setSrc(vid,vid.videoWidth,vid.videoHeight,'cam',facing=='user');else startCam();return}
+ if(IMS.includes(k)){sv.pause();const im=IMC[k]||=new Image();const go=()=>{if(scene==k)setSrc(im,im.naturalWidth,im.naturalHeight,'img',false)};if(im.complete&&im.naturalWidth)go();else{im.onload=go;im.onerror=()=>toast('This scene could not be loaded here. It plays on the hosted app.');im.src='media/'+k+'.webp'}return}
  sv.src='media/'+k+'.mp4'+(k=='day'?'?v=2':'');sv.play().catch(()=>{});
  const go=()=>{if(sv.videoWidth)setSrc(sv,sv.videoWidth,sv.videoHeight,'video',false);else if(scene==k)setTimeout(go,120)};go();
  sv.onerror=()=>toast('This scene could not be loaded here. It plays on the hosted app.')}
@@ -896,7 +996,7 @@ const VS=`#version 300 es
 in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
 const FS=`#version 300 es
 precision highp float;
-uniform sampler2D uT,uF1,uF2,uO,uK;uniform vec2 uR,uTS;uniform float uS,uM,uD,uTime;uniform int uMode;
+uniform sampler2D uT,uF1,uF2,uO,uK,uZ,uNr,uDp;uniform vec4 uNb;uniform vec2 uR,uTS;uniform float uS,uM,uD,uTime;uniform int uMode;
 uniform vec4 uL,uP,uQ,uX,uY;uniform vec3 uC;uniform vec4 uDr[80];uniform int uDn;uniform float uPn;out vec4 o;
 vec2 UV(vec2 p){vec2 uv=((p-vec2(uPn,0.)-uR*.5)/uS+uTS*.5)/uTS;if(uM>.5)uv.x=1.-uv.x;return clamp(uv,vec2(.001),vec2(.999));}
 vec3 S(vec2 p){return texture(uT,UV(p)).rgb;}
@@ -924,6 +1024,11 @@ vec4 phoneAt(vec2 p,vec2 c,float ang,float w){vec2 d=p-c-vec2(0.,w*.15);float cs
  float bars=step(.12,u.x)*step(u.x,.88)*(step(.18,u.y)*step(u.y,.24)+step(.32,u.y)*step(u.y,.36)*step(u.x,.7)+step(.62,u.y)*step(u.y,.8));sc=mix(sc,vec3(1.),bars*.85);
  return vec4(mix(vec3(.06,.06,.08),sc,scr),body+scr*.0);}
 vec3 polz(vec3 b){float l=Y(b),ch=max(b.r,max(b.g,b.b))-min(b.r,min(b.g,b.b));float g=smoothstep(.72,.98,l)*(1.-smoothstep(.05,.25,ch));vec3 r=mix(b,b*.6,g*.85);r=sat(r,1.3);return clamp((r-.5)*1.1+.5,0.,1.);}
+vec3 BW(vec2 p,float r){if(r<.35)return S(p);vec3 s=vec3(0);float l=clamp(log2(r*.36/uS),0.,6.);for(int i=0;i<32;i++){float fi=float(i),a=fi*2.39996,rr=sqrt((fi+.5)/32.);s+=SL(p+vec2(cos(a),sin(a))*rr*r,l);}return s/32.;}
+vec4 NR(vec2 p,float r){vec2 u=(p-uNb.xy)/uNb.zw*.5+.5;vec2 px=.5/uNb.zw;if(uNb.z<1.||u.x<-.1||u.x>1.1||u.y<-.1||u.y>1.1)return vec4(0.);
+ vec2 ts=vec2(textureSize(uNr,0));float sc=ts.x*px.x;if(r<.7)return texture(uNr,u)*step(0.,u.x)*step(u.x,1.)*step(0.,u.y);vec4 s=vec4(0);float l=clamp(log2(r*.42*sc),0.,5.);
+ for(int i=0;i<24;i++){float fi=float(i),a=fi*2.39996,rr=sqrt((fi+.5)/24.);vec2 v=u+vec2(cos(a),sin(a))*rr*r*px;s+=textureLod(uNr,v,l)*step(0.,v.x)*step(v.x,1.)*step(0.,v.y);}return s/24.;}
+vec3 over(vec3 b,vec4 n){return b*(1.-n.a)+n.rgb;}
 void main(){
  vec2 p=vec2(gl_FragCoord.x,uR.y-gl_FragCoord.y),c=uL.xy;float ls=uL.w/200.;
  vec2 q=(p-c)/uL.zw;q.y=-q.y;
@@ -934,13 +1039,24 @@ void main(){
  bg=mix(bg,vec3(.93,.92,.95),.08);
  float pw0=uL.w*1.15;vec4 ph=vec4(0.);
  if(uMode==3){if(uQ.x>.5){if(uQ.w>.5){vec4 pr=pondR(p);bg=mix(bg,pr.rgb,pr.a);}else bg+=glareAt(p,bg)*.85;}if(uQ.y>.5){ph=phoneAt(p,c,uQ.z,pw0);bg=mix(bg,ph.rgb,ph.a*.85);}}
+ if(uMode==10){
+  vec2 zu=(p-(c-uL.zw*1.05))/(2.1*uL.zw);float iz=step(0.,zu.x)*step(zu.x,1.)*step(0.,zu.y)*step(zu.y,1.);vec4 z=texture(uZ,zu)*iz;float K=uL.w/330.;
+  vec3 ob=BW(p,15.*K);ob=over(ob,NR(p,3.2*K*uP.w));ob=mix(ob,vec3(Y(ob)),.06);
+  vec3 r=ob;
+  if(z.b>0.){float am=z.r;vec2 e=vec2(sign(q.x)*am*am*(.35+uP.y*.3)*.05*uL.z,am*am*.02*uL.w*sin(q.y*5.));vec2 pp=c+(p+e-c)/(1.-uP.x*.013);
+   float br=am*(9.+uP.y*9.5)*K*1.25;
+   if(uP.z>.0){float d=max(.35,texture(uDp,UV(pp)).r*12.);float df=max(0.,1./uP.z-1./d);br=max(br,df*24.*K);}
+   r=BW(pp,br);r=over(r,NR(pp,max(br*.8,(1.-z.a)*uQ.y*K)));
+   r=(r-.5)*1.05+.5;r=mix(r,vec3(.87,.855,.865),z.g*uQ.x*(1.-uQ.z));
+   if(uQ.z>.5){float h=smoothstep(0.,1.,z.r*z.r*1.25)*z.b;vec3 hc=h<.25?mix(vec3(.05,.25,.95),vec3(0.,.8,1.),h*4.):h<.5?mix(vec3(0.,.8,1.),vec3(.2,.9,.25),h*4.-1.):h<.72?mix(vec3(.2,.9,.25),vec3(1.,.9,.05),(h-.5)/.22):mix(vec3(1.,.9,.05),vec3(.92,.16,.08),clamp((h-.72)/.2,0.,1.));r=mix(r,hc,smoothstep(.03,.22,h)*.9);}}
+  o=vec4(mix(ob,r,z.b),1.);return;}
  vec3 col=bg;
  if(ins>0.){
   vec3 b=S(p);vec3 r=b;
   if(uMode==1){float d=uP.x;if(uP.y>.5&&uP.y<1.5)d*=mix(.06,1.,smoothstep(-.6,.55,q.y));
    r=tint(b,uC,d);
-   if(uP.y>1.5){r=tint(b,vec3(.95,.95,.97),max(d,.35));float k=smoothstep(-1.1,1.1,q.x*.55-q.y*.85);vec3 mc=mix(uC,uQ.xyz,k);
-    float fr=.34+.22*smoothstep(-.4,1.,q.y)+.12*smoothstep(.5,1.,length(q));vec3 gh=B(vec2(2.*c.x-p.x,p.y)+vec2(30.,-20.)*ls,10.*ls,vec2(1,0),1.);
+   if(uP.y>1.5){r=tint(b,mix(vec3(.95,.95,.97),vec3(1.,.72,.45),uQ.w),max(d,.35));float k=smoothstep(-1.1,1.1,q.x*.55-q.y*.85);vec3 mc=mix(uC,uQ.xyz,k);
+    float fr=(.34+.22*smoothstep(-.4,1.,q.y)+.12*smoothstep(.5,1.,length(q)))*mix(.55,1.45,clamp(d,0.,.9)/.9);vec3 gh=B(vec2(2.*c.x-p.x,p.y)+vec2(30.,-20.)*ls,10.*ls,vec2(1,0),1.);
     r=mix(r,mc*(.75+.35*Y(gh)),fr);float st=exp(-pow((q.x*.75+q.y-.25)*3.2,2.))*.55+exp(-pow((q.x*.75+q.y+.55)*6.,2.))*.25;r+=mix(mc,vec3(1.),.6)*st;}}
   else if(uMode==2){float a=uP.x,v=uP.z;vec3 tc=uC;float d=a*uP.y;
    if(v>1.5&&v<2.5){tc=mix(vec3(.85,1.,.45),vec3(1.,.72,.42),smoothstep(0.,.55,a));tc=mix(tc,vec3(1.,.6,.35),smoothstep(.55,1.,a));d=.3+a*.55;}
@@ -1010,7 +1126,7 @@ void main(){
  vec4 ov=texture(uO,lu)*inR;col=mix(col,ov.rgb,ov.a);
  o=vec4(col,1.);
 }`;
-let prog,U={},tex,fx1,fx2;
+let prog,U={},tex,fx1,fx2,zt,nt,dt3;
 function mk(type,s){const sh=gl.createShader(type);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(sh));return sh}
 function newTex(){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([128,128,0,0]));return t}
 if(gl){
@@ -1019,10 +1135,11 @@ if(gl){
  gl.useProgram(prog);
  const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
  const al=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
- ['uT','uF1','uF2','uR','uTS','uS','uM','uD','uTime','uMode','uL','uP','uQ','uC','uDr','uDn','uO','uK','uX','uY','uPn'].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
+ ['uT','uF1','uF2','uR','uTS','uS','uM','uD','uTime','uMode','uL','uP','uQ','uC','uDr','uDn','uO','uK','uX','uY','uPn','uZ','uNr','uDp','uNb'].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
  tex=newTex();fx1=newTex();fx2=newTex();
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
- gl.uniform1i(U.uT,0);gl.uniform1i(U.uF1,1);gl.uniform1i(U.uF2,2);gl.uniform1i(U.uO,3);gl.uniform1i(U.uK,4);
+ gl.uniform1i(U.uT,0);gl.uniform1i(U.uF1,1);gl.uniform1i(U.uF2,2);gl.uniform1i(U.uO,3);gl.uniform1i(U.uK,4);gl.uniform1i(U.uZ,5);gl.uniform1i(U.uNr,6);gl.uniform1i(U.uDp,7);
+ zt=newTex();nt=newTex();dt3=newTex();
  const ot=newTex(),kt=newTex();
  const li=(src,unit,t,cb)=>{const im=new Image();im.onload=()=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);cb&&cb(im)};im.src=src};
  li(OVL,3,ot);li(MSK,4,kt,im=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);MD={w:im.width,h:im.height,d:g.getImageData(0,0,im.width,im.height).data};splash()});
@@ -1060,8 +1177,8 @@ let L={fx:.5,fy:.5},W=1,H=1,DPR=1,drag=null;
 const stage=$('#stage');
 new ResizeObserver(()=>{const r=stage.getBoundingClientRect();W=r.width;H=r.height;DPR=Math.min(devicePixelRatio||1,1.6);cv.width=Math.max(1,W*DPR|0);cv.height=Math.max(1,H*DPR|0)}).observe(stage);
 function geoA(){return 1.5}function geoB(){return 1}
-function geo(){const b=Math.min(H*.37,W*.3),a=b*1.504;return{cx:L.fx*W,cy:L.fy*H,a,b}}
-cv.addEventListener('pointerdown',e=>{if(cur.mode==4&&!motionAsked)askTilt();const g=geo(),r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(((x-g.cx)/g.a)**2+((y-g.cy)/g.b)**2<1.4){drag={x,y,fx:L.fx,fy:L.fy};cv.setPointerCapture(e.pointerId)}else if(src&&src.kind=='video'){drag={pan:1,x,p0:pan};cv.setPointerCapture(e.pointerId)}});
+function geo(){if(cur.mode==10){const b=Math.min(H*.43,W*.44/1.225);return{cx:L.fx*W,cy:L.fy*H,a:b*1.225,b}}const b=Math.min(H*.37,W*.3),a=b*1.504;return{cx:L.fx*W,cy:L.fy*H,a,b}}
+cv.addEventListener('pointerdown',e=>{if(cur.mode==4&&!motionAsked)askTilt();const g=geo(),r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(((x-g.cx)/g.a)**2+((y-g.cy)/g.b)**2<1.4){drag={x,y,fx:L.fx,fy:L.fy};cv.setPointerCapture(e.pointerId)}else if(src&&(src.kind=='video'||src.kind=='img')){drag={pan:1,x,p0:pan};cv.setPointerCapture(e.pointerId)}});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const r=cv.getBoundingClientRect();if(drag.pan){pan=drag.p0+(e.clientX-r.left-drag.x);return}L.fx=Math.min(.85,Math.max(.15,drag.fx+(e.clientX-r.left-drag.x)/W));L.fy=Math.min(.85,Math.max(.15,drag.fy+(e.clientY-r.top-drag.y)/H))});
 cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('dblclick',()=>{L.fx=L.fy=.5});
 
@@ -1188,13 +1305,13 @@ function frame(now){
  if(m==4&&needFx){const f=genFx(coatLv());gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,fx1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,f.w);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,fx2);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,f.w2);needFx=false}
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,fx1);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,fx2);
  gl.viewport(0,0,cv.width,cv.height);
- const g=geo(),D=DPR,sc=Math.max(cv.width/src.w,cv.height/src.h)*(src.kind=='video'?SCZ[scene]||1.2:1);
- const mx=Math.max(0,(src.w*sc-cv.width)/2/D);pan=Math.max(-mx,Math.min(mx,pan));gl.uniform1f(U.uPn,src.kind=='video'?pan*D:0);
+ const g=geo(),D=DPR,sc=Math.max(cv.width/src.w,cv.height/src.h)*(src.kind=='video'?SCZ[scene]||1.2:src.kind=='img'?1.04:1);
+ const mx=Math.max(0,(src.w*sc-cv.width)/2/D);pan=Math.max(-mx,Math.min(mx,pan));gl.uniform1f(U.uPn,src.kind=='video'||src.kind=='img'?pan*D:0);
  gl.uniform2f(U.uR,cv.width,cv.height);gl.uniform2f(U.uTS,src.w,src.h);gl.uniform1f(U.uS,sc);gl.uniform1f(U.uM,src.mirror?1:0);gl.uniform1f(U.uD,D);gl.uniform1f(U.uTime,now/1000);gl.uniform1i(U.uMode,m);
  gl.uniform4f(U.uL,g.cx*D,g.cy*D,g.a*D,g.b*D);
  let P=[0,0,0,0],Q=[0,0,0,0],C=[1,1,1];const t=now/1000;
  let X=[1,1,1,0],Yc=[1,0,0,0];
- if(m==1){P=[s.den,s.grad,0,0];if(s.grad==3){const r=MED[s.med||0];P=[r[3][3],0,0,0];C=r[2]}else if(s.grad==2){C=MIRRORS[s.mir][2];Q=[...MIRRORS[s.mir][3],0]}else C=TINTS[s.col][2]}
+ if(m==1){P=[s.den,s.grad,0,0];if(s.grad==3){const r=MED[s.med||0];P=[r[3][3],0,0,0];C=r[2]}else if(s.grad==2){C=MIRRORS[s.mir][2];Q=[...MIRRORS[s.mir][3],MIRRORS[s.mir][4]]}else C=TINTS[s.col][2]}
  else if(m==2){
   if(photoAnim){const e=(now-photoAnim)/1000;s.uv=e<5?100:e<8?Math.max(0,100-(e-5)*40):0;if(e>8)photoAnim=0;const r=$('[data-r=uv]');if(r){r.value=s.uv;$('#v'+r.dataset.i).textContent=pct(s.uv)}}
   const tg=s.uv/100,pl=PL[s.v];act+=(tg-act)*Math.min(1,dt*(tg>act?6/pl.ta:6/pl.tf2));
@@ -1211,6 +1328,20 @@ function frame(now){
  else if(m==7){P=[s.pw,s.add,s.w,0];Q=[s.lines,0,0,0];{const z=PZ[s.w];if(z){for(let i=0;i<z.length;i++){DR[i*4]=z[i][0];DR[i*4+1]=z[i][1];DR[i*4+2]=0;DR[i*4+3]=0}gl.uniform4fv(U.uDr,DR);gl.uniform1i(U.uDn,z.length)}else gl.uniform1i(U.uDn,0)}
   const z=[['zF',0,.6],['zM',.06,-.12],['zN',.1,-.68]];z.forEach(([id,x,y])=>{const e=document.getElementById(id);if(e){e.style.left=(g.cx+x*g.a)+'px';e.style.top=(g.cy-y*g.b)+'px';e.hidden=!s.lines||(s.w<0&&id=='zF')}})}
  else if(m==8){P=[s.pw,s.cor,0,0]}
+ let NB=[0,0,0,0];const zs=$('#zsv');zs.toggleAttribute('hidden',m!=10);
+ if(m==10){const z=buildZones(),li=cur.id=='life'?LIFE[s.lt]:null,of=li&&li.z=='office'&&scene=='office';
+  $('#zg').setAttribute('transform',`translate(${g.cx} ${g.cy}) scale(${g.a} ${g.b})`);
+  gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,zt);gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,nt);
+  if(NEAR.up){gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,NEAR.el);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);NEAR.up=0}
+  gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,dt3);if(DEP.up){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,DEP.el);DEP.up=0}
+  P=[s.pw||0,z.ad,of?s.od:0,2];Q=[z.veil,z.near,s.map?1:0,0];
+  if(s.tab&&NEAR.el){const hw=g.b*.72,hh=hw*NEAR.h/NEAR.w;NB=[(W*.5+g.b*.05)*D,(H*.5+g.b*.33+hh)*D,hw*D,hh*D]}
+  const pl=$('#plan');if(pl._k!==(of?s.od:0)){pl._k=of?s.od:0;pl.hidden=!of;pl.innerHTML=of?planSVG(s.od):''}
+  const ZN=cur.id=='bifocal'?[['zF',0,-.4],['zN',.03,.55]]:li?({pilot:[['zU',0,-.79],['zM',0,.02],['zN',0,.72]],office:[['zM',0,-.2],['zN',0,.6]],anti:[['zF',0,-.35],['zN',0,.78]],sv:[['zF',0,.3],['zV',0,-.52]],myo:[]}[li.z]||[['zF',0,-.4],['zM',0,.3],['zN',-.08,.78]]):[['zF',0,-.6],['zM',0,.05],['zN',0,.66]];
+  const nk=cur.id+(li?s.lt:'')+s.names+(cur.id=='prog'&&s.w<0);if($('#zones')._k!==nk||!$('#zones').firstChild&&s.names){$('#zones')._k=nk;$('#zones').innerHTML=s.names?ZN.map(([id])=>`<span class="zl" id="${id}">${{zF:'FAR',zM:'MID',zN:'NEAR',zU:'NEAR',zV:'NIGHT ZONE'}[id]}</span>`).join(''):''}
+  if(s.names)ZN.forEach(([id,x,y])=>{const e=document.getElementById(id);if(e){e.style.left=(g.cx+x*g.a)+'px';e.style.top=(g.cy+y*g.b)+'px'}})}
+ else{const pl=$('#plan');if(!pl.hidden){pl.hidden=true;pl._k=0}}
+ gl.uniform4f(U.uNb,...NB);
  if(m!=7&&(m!=4||!s.water))gl.uniform1i(U.uDn,0);
  gl.uniform4f(U.uP,...P);gl.uniform4f(U.uQ,...Q);gl.uniform3f(U.uC,...C);gl.uniform4f(U.uX,...X);gl.uniform4f(U.uY,...Yc);
  gl.drawArrays(gl.TRIANGLES,0,3);
