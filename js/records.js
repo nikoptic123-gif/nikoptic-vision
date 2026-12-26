@@ -1,7 +1,7 @@
 // Customer records stored in this browser (IndexedDB), with backup export/import.
 import { $, store, state, esc, fmt, toast, dialog, download, setCustomer, askCustomer, on, emit } from './core.js';
-import { openSheet } from './sheet.js?v=16';
-import { reportHTML } from './measure.js?v=16';
+import { openSheet } from './sheet.js?v=17';
+import { reportHTML } from './measure.js?v=17';
 
 let all = [], openId = null;
 

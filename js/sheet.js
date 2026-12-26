@@ -1,8 +1,8 @@
 // Order sheet: one A4 page in the brand's own colours, drawn once so that screen, print and PDF are identical.
 import { $, state, esc, toast, loadImage, download } from './core.js';
-import { face3d } from './face3d.js?v=16';
-import { snapshot } from './frame3d.js?v=16';
-import { show } from './wheel.js?v=16';
+import { face3d } from './face3d.js?v=17';
+import { snapshot } from './frame3d.js?v=17';
+import { show } from './wheel.js?v=17';
 
 const BR = { EMAAR: { logo: 'img/emaar-w.png', a: '#b5161d', d: '#4a0509', t: '#ff2a33', g: ['#7d0a10', '#c9161f', '#ff5a4f'] }, RIVAL: { logo: 'img/rival.png', a: '#e4620a', d: '#6e2a02', t: '#ff7a1a', g: ['#c44700', '#ee6b0c', '#ffa53a'] } };
 const W = 210, H = 297, PX = 1860, U = PX / W, INK = '#17161d', MUT = '#74727d', HAIR = '#e2e1e6', FONT = 'Sheet,"Sheet Fa",Manrope,Tahoma,sans-serif';
@@ -40,7 +40,7 @@ export async function drawSheet(o, photo) {
     g.save(); card(L, '#f4f4f6'); g.clip(); g.translate(L + pw / 2, py + ph * .52 - (up < ph * .12 ? up : 0)); g.rotate(-roll); g.scale(k, k); g.translate(-(a[0] + c[0]) / 2, -(a[1] + c[1]) / 2 + fh * .06); g.drawImage(im, 0, 0, photo.w, photo.h); g.restore();
     let m = null; try { m = await face3d(photo, Math.round(pw * U * 2), Math.round(ph * U * 2), {}); } catch (e) { console.error(e); } const x = L + pw + gap; if (m) { g.save(); card(x, '#000'); g.clip(); g.drawImage(m, x, py, pw, ph); g.restore(); } else card(x, '#f4f4f6', 'No 3D view');
   } else { card(L, '#f4f4f6', 'No customer photo'); card(L + pw + gap, '#f4f4f6', 'No 3D view'); }
-  { const x = L + pw * 2 + gap + 9, g2 = s ? [`${s.R.over ? '–' : f1(s.R.g) + ' g'} right, ${s.L.over ? '–' : f1(s.L.g) + ' g'} left`] : ['']; const rows = [[iLens, `${kind(o)} ${o.lens.index}`, o.lens.colour], [iCoat, 'Coating', o.lens.coating.replace(/ — /g, ', ')], [iFit, 'Fitting', `PD ${f1(o.R.pd)} / ${f1(o.L.pd)}, height ${f1(o.R.fit)} / ${f1(o.L.fit)}`], [iFrame, o.frame.type || 'Frame', g2[0]]], rh = ph / 4;
+  { const x = L + pw * 2 + gap + 9, g2 = s && (isFinite(s.R.g) || isFinite(s.L.g)) ? [`${s.R.over ? '–' : f1(s.R.g) + ' g'} right, ${s.L.over ? '–' : f1(s.L.g) + ' g'} left`] : ['']; const rows = [[iLens, `${kind(o)} ${o.lens.index}`, o.lens.colour], [iCoat, 'Coating', o.lens.coating.replace(/ — /g, ', ')], [iFit, 'Fitting', `PD ${f1(o.R.pd)} / ${f1(o.L.pd)}, height ${f1(o.R.fit)} / ${f1(o.L.fit)}`], [iFrame, o.frame.type || 'Frame', g2[0]]], rh = ph / 4;
     rows.forEach(([im, t, d], i) => { const y = py + rh * i; if (im) g.drawImage(im, x - 1, y + rh / 2 - 6, 12, 12); line(x + 14.5, y + 3, x + 14.5, y + rh - 3, HAIR, .25); T(t, x + 19, y + rh / 2 - .5, 4.3, 500, INK, 'left', R - x - 19); T(d, x + 19, y + rh / 2 + 4.6, 3.2, 500, MUT, 'left', R - x - 19); if (i < 3) line(x, y + rh, R, y + rh); }); }
   // lens shape at true size
   if (s) { const m = W / 2, cy = 239.5 - Math.max(0, Math.min(5, s.B - 38)) + Math.max(s.B / 2, 16), Y = v => cy - v, dim = (a, c, yy, t) => { const w = wd(t, 3.2, 600) / 2 + 1.6, q = (a + c) / 2; line(a, yy, q - w, yy, MUT, .16); line(q + w, yy, c, yy, MUT, .16); line(a, yy - 1, a, yy + 1, MUT, .16); line(c, yy - 1, c, yy + 1, MUT, .16); T(t, q, yy + 1.1, 3.2, 600, INK, 'center'); };
