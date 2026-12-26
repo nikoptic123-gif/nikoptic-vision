@@ -1,10 +1,10 @@
 // Frame 3D: scan the customer's frame with a photo, cut the real lenses to it and show their thickness, also live on the face.
 import * as THREE from 'three';
-import { makeFrame, studioEnv, bend, STYLES } from '../lib/eyewear.js?v=12';
-import { makeCutLens, makeShadow, Turn, BEV } from '../lib/lens3d.js?v=12';
-import { contour as ell, fitLenses, bbox, SHAPES } from './lensfit.js?v=12';
-import { scanFx } from './scanfx.js?v=12';
-import { openWheel, show as rxShow } from './wheel.js?v=12';
+import { makeFrame, studioEnv, bend, STYLES } from '../lib/eyewear.js?v=13';
+import { makeCutLens, makeShadow, Turn, BEV } from '../lib/lens3d.js?v=13';
+import { contour as ell, fitLenses, bbox, SHAPES } from './lensfit.js?v=13';
+import { scanFx } from './scanfx.js?v=13';
+import { openWheel, show as rxShow } from './wheel.js?v=13';
 import { $, $$, state, camera, camError, detectFace, detectStill, irisInfo, videoToCanvas, fileToCanvas, loadImage, sizeCanvas, clamp, fmt, esc, toast, on, dialog, emit } from './core.js';
 
 const IDX = [{ n: 1.50, tc: 2.0, rho: 1.32 }, { n: 1.56, tc: 1.8, rho: 1.28 }, { n: 1.60, tc: 1.5, rho: 1.30 }, { n: 1.67, tc: 1.3, rho: 1.35 }, { n: 1.74, tc: 1.2, rho: 1.46 }];
@@ -350,17 +350,17 @@ const pin = new Map(); let pd0 = 0, z0 = 1; for (const n of ['pointerdown', 'poi
 
 /* ---------- 6. picture and numbers for the order sheet ---------- */
 export async function snapshot(o, photo, w, h) {
-  const keep = { G, A: O.A, ix: O.ix, kind: O.kind, rx: state.rx, m: state.measurement };
+  const keep = { G, A: O.A, ix: O.ix, kind: O.kind, rim: O.rim, rx: state.rx, m: state.measurement };
   try {
     if ((!G || G.demo) && photo?.lm) { const i = await loadImage(photo.url), c = document.createElement('canvas'); c.width = photo.w; c.height = photo.h; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); const face = { ...photo, pR: { ...photo.pR }, pL: { ...photo.pL } }; G = { img: c, ...fromFace(c, face), face, eyes: { R: face.pR, L: face.pL }, how: 'on the face' }; derive(); G.color = rimColor(c, G); }
     if (!G) defG();
     if (o.frame.hbox) O.A = +o.frame.hbox; else if (state.measurement) O.A = state.measurement.A;
-    const i = Math.max(0, IDX.findIndex(q => q.n.toFixed(2) === o.lens.index)); O.ix = { R: i, L: i }; O.kind = { 'Half rim': 'half', Rimless: 'rimless' }[o.frame.type] || 'full';
+    const i = Math.max(0, IDX.findIndex(q => q.n.toFixed(2) === o.lens.index)); O.ix = { R: i, L: i }; if (O.rim === 2.6) O.rim = 1.5; O.kind = { 'Half rim': 'half', Rimless: 'rimless' }[o.frame.type] || 'full';
     state.rx = { R: { ...o.R }, L: { ...o.L }, pdR: o.R.pd, pdL: o.L.pd }; O.fo = { R: o.R.fit, L: o.L.fit };
     init3(); const g = glasses(null, 3), r = g.userData.res, m = g.userData.m, sc = new THREE.Scene(); sc.environment = T.a.environment; const k = new THREE.DirectionalLight(0xffffff, .9); k.position.set(-60, 140, 120); sc.add(k, g); g.rotation.set(.34, -.42, 0);
     const cam = new THREE.PerspectiveCamera(16, w / h, 1, 4000), e = g.userData.ext, need = Math.max((e[1] - e[0]) * 1.02 / 2 / Math.tan(8 * Math.PI / 180) / (w / h), 1); cam.position.set(0, 0, need + 60); cam.lookAt(0, -4, -20);
-    const pr = T.r.getPixelRatio(); T.r.setPixelRatio(1); T.r.setSize(w, h, false); T.r.setClearColor(0, 0); T.r.render(sc, cam); const img = document.createElement('canvas'); img.width = w; img.height = h; img.getContext('2d').drawImage(cv3, 0, 0); T.r.setPixelRatio(pr); T.w = T.h = 0; sc.remove(g); clear(g);
+    const pr = T.r.getPixelRatio(); T.r.setPixelRatio(1); T.r.setSize(w, h, false); T.r.setClearColor(0, 0); T.r.render(sc, cam); const img = document.createElement('canvas'); img.width = w; img.height = h; img.getContext('2d').drawImage(cv3, 0, 0); T.r.setPixelRatio(pr); T.w = T.h = 0; sc.remove(g); g.rotation.set(0, 0, 0); const kG = O.A / (G.box.R.a + G.box.L.a), eg = G.eyes && !G.demo ? G.eyes : null; let off = [0, 2.5], pd = m.pdR + m.pdL; if (eg) { const c = [(G.box.R.cx + G.box.L.cx) / 2, (G.box.R.cy + G.box.L.cy) / 2], q = rotP((eg.R.x + eg.L.x) / 2 - c[0], (eg.R.y + eg.L.y) / 2 - c[1], -G.roll); off = [q[0] * kG, -q[1] * kG]; pd = Math.hypot(eg.R.x - eg.L.x, eg.R.y - eg.L.y) * kG; }
     const eye = q => ({ pts: m[q], oc: q === 'R' ? m.ocR : m.ocL, max: r[q].max, tc: r[q].tc, g: r[q].g, over: r[q].over });
-    return { R: eye('R'), L: eye('L'), A: m.A, B: m.B, DBL: m.DBL, pdR: m.pdR, pdL: m.pdL, img, demo: !!G.demo, sized: !!(o.frame.hbox || keep.m || O.mA || keep.A !== 52) };
-  } finally { O.fo = null; G = keep.G; O.A = keep.A; O.ix = keep.ix; O.kind = keep.kind; state.rx = keep.rx; state.measurement = keep.m; dirty = true; }
+    return { R: eye('R'), L: eye('L'), A: m.A, B: m.B, DBL: m.DBL, pdR: m.pdR, pdL: m.pdL, img, glasses: { group: g, off, pd }, demo: !!G.demo, sized: !!(o.frame.hbox || keep.m || O.mA || keep.A !== 52) };
+  } finally { O.fo = null; G = keep.G; O.A = keep.A; O.ix = keep.ix; O.kind = keep.kind; O.rim = keep.rim; state.rx = keep.rx; state.measurement = keep.m; dirty = true; }
 }
