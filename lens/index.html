@@ -44,7 +44,7 @@ button:focus-visible,input:focus-visible,label:focus-visible{outline:3px solid v
 #rail .on,#rail button:hover,#rail a:hover{background:#2c2160;color:#fff}#rail .on svg{stroke:#f49ad0}
 #rail .grow{flex:1}
 body{padding-left:var(--rw)}
-#view,#pt,#my,#th,#art{left:var(--rw)!important;bottom:var(--rb)!important;width:auto!important;height:auto!important}
+#view,#pt,#my,#th,#art,#lt{left:var(--rw)!important;bottom:var(--rb)!important;width:auto!important;height:auto!important}
 #homeB,#ptHome,#wm2,#wm3{display:none!important}
 .lang{display:flex;gap:2px;background:var(--pan);border:1px solid var(--line);border-radius:99px;padding:3px;margin-inline:auto 12px}
 .lang button{border:0;background:none;border-radius:99px;padding:5px 12px;font-size:13px;font-weight:600;color:var(--mut)}
@@ -52,7 +52,7 @@ body{padding-left:var(--rw)}
 html[dir=rtl] body{font-family:Manrope,Vazirmatn,Tahoma,sans-serif}
 html[dir=rtl] #rail{left:auto;right:0}
 html[dir=rtl] body{padding-left:0;padding-right:var(--rw)}
-html[dir=rtl] #view,html[dir=rtl] #pt,html[dir=rtl] #my,html[dir=rtl] #th,html[dir=rtl] #art{left:0!important;right:var(--rw)!important}
+html[dir=rtl] #lt,html[dir=rtl] #view,html[dir=rtl] #pt,html[dir=rtl] #my,html[dir=rtl] #th,html[dir=rtl] #art{left:0!important;right:var(--rw)!important}
 html[dir=rtl] input[type=range]{direction:ltr}
 #rail{overflow-y:auto;scrollbar-width:none}#rail::-webkit-scrollbar{display:none}
 @media(min-width:701px) and (max-height:760px){#rail button,#rail a{min-height:54px;padding:6px 2px;gap:2px}#rail .brand{margin-bottom:4px}}
@@ -164,6 +164,7 @@ html[dir=rtl] .hero{background:linear-gradient(270deg,#1d1640 0,#1d1640 38%,#1d1
 #lensP{grid-area:lens;border-inline-end:1px solid var(--line)}
 #ctlP{grid-area:ctl;border-inline-start:1px solid var(--line)}
 .lb{display:flex;align-items:center;gap:10px;width:100%;text-align:start;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 12px;margin-bottom:8px;min-height:52px;font-size:15px;font-weight:500;justify-content:flex-start}
+.lb small{display:block;font-size:12.5px;font-weight:500;color:var(--mut);margin-top:1px;line-height:1.3}.lb.on small{color:#ffffffd9}.svl{display:block;color:var(--navy,#1d1640);font-size:15px;margin-bottom:3px}
 .lb.on{border-color:transparent;background:var(--grad);color:#fff}
 .c{margin-bottom:18px}
 .c label,.cl{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}
@@ -241,6 +242,16 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--b3);touch-a
   <aside class="side" id="ctlP"></aside>
   <nav class="mods" id="mods"></nav>
 </section>
+<section id="lt" hidden role="dialog" aria-labelledby="ltT"></section>
+<style>
+#lt{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;background:linear-gradient(#fbfbfd,#f1f2f6 60%,#e9ebf1);color:#1d1640}
+#lt[hidden]{display:none}#lt .vtop{background:var(--bg);min-height:64px}#lt .vtop h2{margin:0 8px;font-size:clamp(16px,4.3vw,20px);flex:1}#lt .vtop button{border:1px solid var(--line);background:#fff;border-radius:99px;min-height:44px;padding:8px 18px;font-weight:700;color:#1d1640}
+.ltw{flex:1;overflow:auto;padding:20px 24px 28px}.lti{max-width:1120px;margin:0 auto;display:grid;gap:18px}.lti>p{margin:0;max-width:68ch;color:#3a3560;line-height:1.55}
+.ltg{display:grid;grid-template-columns:1fr 1fr;gap:16px}.ltk{background:#fff;border:1px solid #e1e0ea;border-radius:18px;padding:16px;display:flex;flex-direction:column;min-width:0}.ltk h3{margin:0;font-size:16px}.ltk canvas{width:100%;aspect-ratio:1.55;display:block;margin:10px 0 12px;border-radius:12px;background:radial-gradient(ellipse at 50% 42%,#c9d4e8,#a3b2cf)}.ltn b{font-size:28px;font-weight:700;direction:ltr;unicode-bidi:isolate}.ltn small{margin-inline-start:8px;color:#5c5778;font-size:14px}.ltn em{font-style:normal;font-weight:700;direction:ltr;unicode-bidi:isolate;margin-inline-start:10px;color:#a3125f;font-size:18px}
+.ltd{display:flex;flex-wrap:wrap;gap:14px 30px;align-items:end;background:#fff;border:1px solid #e1e0ea;border-radius:18px;padding:14px 18px}.ltd>div{display:grid;gap:6px}.ltd span{font-size:13.5px;color:#5c5778}.ltd .lts{flex:1 1 260px}.ltv{font-size:20px;font-weight:700;color:#1d1640!important;direction:ltr;unicode-bidi:isolate;margin-inline:8px}.ltr{width:100%;accent-color:#952292;direction:ltr;min-height:30px}
+.ltz{background:#fff;border:1px solid #e1e0ea;border-radius:18px;padding:16px 18px}.ltz h3{margin:0 0 6px;font-size:16px}.ltc{direction:ltr}.ltc svg{width:100%;height:auto;display:block;max-height:330px}.ltc text{fill:#5c5778;font-family:inherit}.ltq{display:flex;flex-wrap:wrap;gap:6px 22px;margin:8px 0 0;padding:0;list-style:none;font-size:14px;color:#3a3560}.ltq li{display:flex;align-items:center;gap:8px}.ltq i{width:26px;height:0;border-top:3px solid #1d1640}.ltq .d{border-top-style:dotted}.ltq .p{border-color:#c3177b;border-top-width:5px;border-radius:3px}.lti .ltf{font-size:13px;color:#5c5778}
+@media(max-width:700px){.ltw{padding:14px 12px 22px}.lti{gap:12px}.ltg{gap:10px}.ltk{padding:12px 10px}.ltk h3{font-size:14px;min-height:2.6em;line-height:1.3}.ltn b{display:block;font-size:22px}.ltn small{display:block;margin:0;font-size:12.5px}.ltn em{margin:0;font-size:16px}.ltk canvas{aspect-ratio:1.15}}
+</style>
 <section id="th" hidden>
   <div class="vtop"><h2>Lens Thickness</h2></div>
   <div class="thb">
@@ -456,7 +467,7 @@ const I18N={
 "Products: EMAAR & RIVAL by Nikoptic":["محصولات: EMAAR و RIVAL از نیک‌اپتیک","المنتجات: EMAAR و RIVAL من نيك أوبتيك"],
 "Single Vision":["تک‌دید","أحادية الرؤية"],"Progressive":["پروگرسیو","متعددة البؤر"],"Tinted":["رنگی","ملونة"],"Photochromic":["فتوکرومیک","فوتوكرومية"],"Polarized":["پلاریزه","مستقطبة"],"Sport":["ورزشی","رياضية"],"Coatings":["پوشش‌ها","الطلاءات"],"Blue Light Protection":["محافظ نور آبی","الحماية من الضوء الأزرق"],"Car Vision":["دید رانندگی","رؤية القيادة"],
 "Single Vision Lenses":["لنزهای تک‌دید","عدسات أحادية الرؤية"],"Progressive Lenses":["لنزهای پروگرسیو","عدسات متعددة البؤر"],"Tinted Lenses":["لنزهای رنگی","عدسات ملونة"],"Photochromic Lenses":["لنزهای فتوکرومیک","عدسات فوتوكرومية"],"Polarised Lenses":["لنزهای پلاریزه","عدسات مستقطبة"],"Sport Lenses":["لنزهای ورزشی","عدسات رياضية"],"Lens Coatings":["پوشش‌های لنز","طلاءات العدسات"],"Blue Control (BC)":["بلوکنترل (BC)","التحكم بالأزرق (BC)"],"Car Vision (CV)":["دید رانندگی (CV)","رؤية القيادة (CV)"],
-"Edge clarity across designs":["وضوح لبه در طراحی‌های مختلف","وضوح الحواف بين التصاميم"],"Far, intermediate and near zones":["ناحیه‌های دور، میانی و نزدیک","مناطق البعيد والمتوسط والقريب"],"Try any color and density":["هر رنگ و غلظتی را امتحان کنید","جرّب أي لون وكثافة"],"Darkens in sunlight":["در نور خورشید تیره می‌شود","تغمق في ضوء الشمس"],"Cuts glare from water and roads":["حذف خیرگی از آب و جاده","تقطع الوهج من الماء والطرق"],"Wrap lens with corrected edges":["لنز خمیده با لبه‌های اصلاح‌شده","عدسة منحنية بحواف مصححة"],"Less blue light from screens":["نور آبی کمتر از صفحه‌نمایش","ضوء أزرق أقل من الشاشات"],"Less headlight glare when driving at night":["خیرگی کمتر چراغ‌ها در رانندگی شب","وهج أقل من المصابيح أثناء القيادة ليلاً"],
+"Straight, clear images edge to edge":["تصویر صاف و شفاف تا لبه","صورة مستوية وواضحة حتى الحافة"],"Lenticularization in 3D":["لنتیکولار به‌صورت سه‌بعدی","التقنية العدسية ثلاثية الأبعاد"],"Show straight lines":["نمایش خطوط صاف","إظهار الخطوط المستقيمة"],"Index":["ضریب شکست","معامل الانكسار"],"Far, intermediate and near zones":["ناحیه‌های دور، میانی و نزدیک","مناطق البعيد والمتوسط والقريب"],"Try any color and density":["هر رنگ و غلظتی را امتحان کنید","جرّب أي لون وكثافة"],"Darkens in sunlight":["در نور خورشید تیره می‌شود","تغمق في ضوء الشمس"],"Cuts glare from water and roads":["حذف خیرگی از آب و جاده","تقطع الوهج من الماء والطرق"],"Wrap lens with corrected edges":["لنز خمیده با لبه‌های اصلاح‌شده","عدسة منحنية بحواف مصححة"],"Less blue light from screens":["نور آبی کمتر از صفحه‌نمایش","ضوء أزرق أقل من الشاشات"],"Less headlight glare when driving at night":["خیرگی کمتر چراغ‌ها در رانندگی شب","وهج أقل من المصابيح أثناء القيادة ليلاً"],
 "Darkening and fading clock with a side-by-side comparison":["ساعت تیره و روشن شدن با مقایسه‌ی کنار هم","ساعة التغميق والتفتيح مع مقارنة جنباً إلى جنب"],
 "HC, NANO, LRC, NATURAL, Night Vision and more":["HC، NANO، LRC، NATURAL، Night Vision و بیشتر","HC وNANO وLRC وNATURAL وNight Vision والمزيد"],
 "Lens type":["نوع لنز","نوع العدسة"],"Settings":["تنظیمات","الإعدادات"],"Scene":["صحنه","المشهد"],"Camera":["دوربین","الكاميرا"],"Night drive":["رانندگی شب","قيادة ليلية"],"Day drive":["رانندگی روز","قيادة نهارية"],"Coastal road":["جاده‌ی ساحلی","طريق ساحلي"],"drag to look around":["برای دیدن اطراف بکشید","اسحب للنظر حولك"],"Sample image":["تصویر نمونه","صورة نموذجية"],"Photo":["عکس","صورة"],"Upload photo":["بارگذاری عکس","رفع صورة"],"Switch camera":["تعویض دوربین","تبديل الكاميرا"],"Freeze frame":["توقف تصویر","تجميد الصورة"],
@@ -506,7 +517,7 @@ const trObs=new MutationObserver(ms=>{trObs.disconnect();for(const m of ms){if(m
 function obsOn(){trObs.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:TA})}
 function setLang(l){LANG=l;try{localStorage.setItem('nikLang',l)}catch(e){}const h=document.documentElement;h.lang=l;h.dir=l=='en'?'ltr':'rtl';
  document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang==l));const lb=document.querySelector('#langB span');if(lb)lb.textContent=LANGS.find(x=>x[0]==l)[2];
- trObs.disconnect();trNode(document.body);obsOn();if(typeof renderPanels=='function'&&!document.querySelector('#view').hidden)renderPanels();if(typeof ptRender=='function'&&!document.querySelector('#pt').hidden)ptRender();if(typeof myRender=='function'&&!document.querySelector('#my').hidden)myRender();if(typeof thRender=='function'&&!document.querySelector('#th').hidden)thRender();if(typeof artRender=='function'&&!document.querySelector('#art').hidden)artRender(1);}
+ trObs.disconnect();trNode(document.body);obsOn();if(typeof renderPanels=='function'&&!document.querySelector('#view').hidden)renderPanels();if(typeof ltOpen=='function'&&!document.querySelector('#lt').hidden)ltOpen(1);if(typeof ptRender=='function'&&!document.querySelector('#pt').hidden)ptRender();if(typeof myRender=='function'&&!document.querySelector('#my').hidden)myRender();if(typeof thRender=='function'&&!document.querySelector('#th').hidden)thRender();if(typeof artRender=='function'&&!document.querySelector('#art').hidden)artRender(1);}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(b){setLang(b.dataset.lang);return}if(e.target.closest('#langB')){const i=LANGS.findIndex(x=>x[0]==LANG);setLang(LANGS[(i+1)%3][0])}});
 const L3=o=>o[LANG]||o.en;
 
@@ -564,6 +575,22 @@ const MED=MEDR.map(r=>{const h=r[1],c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/
 const medInfo=s=>{const r=MED[s.med||0][3];
  return L3({en:`<b>Medical Filter — ${r[0]}</b><br>Cut-off: <b>${r[2]}</b><br>${r[5]}.`,fa:`<b>مدیکال فیلتر — ${r[0]}</b><br>طول موج برش: <b>${r[2]}</b> · رنگ: <b>${r[4]}</b><br>${r[6]}.`,ar:`<b>فلتر طبي — ${r[0]}</b><br>طول موجة القطع: <b>${r[2]}</b><br>${r[7]}.`})
  +L3({en:'<br><small>Etemad Optics medical filters. The final filter must be chosen after a specialist eye assessment. Strong or red tints are not for night driving.</small>',fa:'<br><small>فیلترهای مدیکال اعتماد اپتیک ایرانیان. انتخاب نهایی فیلتر باید بر اساس ارزیابی تخصصی بینایی انجام شود. رنگ‌های تیره یا قرمز برای رانندگی در شب مناسب نیستند.</small>',ar:'<br><small>فلاتر اعتماد أوبتيك الطبية. يجب اختيار الفلتر النهائي بعد تقييم بصري متخصص. الألوان الداكنة أو الحمراء غير مناسبة للقيادة الليلية.</small>'})};
+
+/* ---------- lenticularization (EMAAR Multi and AI) ---------- */
+const LTX={h:{en:'Lenticularization',fa:'لنتیکولار',ar:'التقنية العدسية'},x:{en:'Close',fa:'بستن',ar:'إغلاق'},p:{en:'For strong prescriptions. The centre keeps its full, clear vision; only the thick rim is made thinner, and the change is blended so no line shows.',fa:'برای نمره‌های بالا. مرکز عدسی دید کامل و شفاف خود را حفظ می‌کند؛ فقط لبه‌ی ضخیم نازک می‌شود و مرز آن محو است تا هیچ خطی دیده نشود.',ar:'للوصفات القوية. يحتفظ المركز برؤيته الكاملة والواضحة؛ وتُرقَّق الحافة السميكة فقط بانتقال متدرج فلا يظهر أي خط.'},a:{en:'Without Lenticularization',fa:'بدون لنتیکولار',ar:'بدون التقنية العدسية'},b:{en:'With Lenticularization',fa:'با لنتیکولار',ar:'مع التقنية العدسية'},pw:{en:'Power',fa:'نمره',ar:'القوة'},ix:{en:'Index',fa:'ضریب شکست',ar:'معامل الانكسار'},vw:{en:'View',fa:'زاویه‌ی دید',ar:'زاوية العرض'},vs:[['auto',{en:'Moving',fa:'متحرک',ar:'متحرك'}],['side',{en:'Side view',fa:'از بغل',ar:'من الجانب'}],['front',{en:'Front view',fa:'از روبه‌رو',ar:'من الأمام'}]],
+cut:{en:'Cut through the lens',fa:'برش عدسی',ar:'مقطع العدسة'},l1:{en:'Clear vision zone',fa:'ناحیه‌ی دید شفاف',ar:'منطقة الرؤية الواضحة'},l2:{en:'Blended, thinner edge',fa:'لبه‌ی نازک‌شده و محو',ar:'حافة أرق متدرجة'},l3:{en:'Edge without Lenticularization',fa:'لبه بدون لنتیکولار',ar:'الحافة بدون التقنية العدسية'},edge:{en:'thickest edge',fa:'ضخیم‌ترین لبه',ar:'أسمك حافة'},centre:{en:'centre thickness',fa:'ضخامت مرکز',ar:'سماكة المركز'},nasal:{en:'Nose side',fa:'سمت بینی',ar:'جهة الأنف'},temporal:{en:'Temple side',fa:'سمت گیجگاه',ar:'جهة الصدغ'},
+f:{en:'For −6 to −16 and +6 to +14. Drawn at true scale for a 52 × 31 mm frame and 29 mm mono PD, with the thickness saving from the maker\'s study. The real lens depends on the frame and PD.',fa:'برای نمره‌های ۶− تا ۱۶− و ۶+ تا ۱۴+. اندازه‌ها واقعی‌اند، برای فریم ۵۲ در ۳۱ میلی‌متر و PD تک‌چشمی ۲۹، با مقدار کاهش ضخامت از مطالعه‌ی سازنده. عدسی واقعی به فریم و PD بستگی دارد.',ar:'للقوى من 6− إلى 16− ومن 6+ إلى 14+. مرسومة بالمقياس الحقيقي لإطار 52 × 31 مم وPD أحادي 29 مم، مع نسبة تقليل السماكة من دراسة الشركة المصنّعة. تعتمد العدسة الفعلية على الإطار وPD.'}};
+let LT=null,ltP=null;
+function ltBuild(){const e=$('#lt'),t=k=>L3(LTX[k]);e.innerHTML=`<div class="vtop"><h2 id="ltT">${t('h')} <bdi>EMAAR ${ST.single.design==5?'AI':'Multi'}</bdi></h2><button data-lx>${t('x')}</button></div><div class="ltw"><div class="lti"><p>${t('p')}</p><div class="ltg"><div class="ltk"><h3>${t('a')}</h3><canvas role="img" aria-label="${t('a')}"></canvas><div class="ltn lta"></div></div><div class="ltk"><h3>${t('b')}</h3><canvas role="img" aria-label="${t('b')}"></canvas><div class="ltn ltb"></div></div></div>
+ <div class="ltd"><div class="lts"><label for="ltR"><span>${t('pw')}</span><span class="ltv"></span></label><input class="ltr" id="ltR" type="range" min="-16" max="14" step=".5"></div><div><span>${t('ix')}</span><div class="chips">${[1.6,1.67,1.74].map(n=>`<button class="chip" data-ln="${n}">${n.toFixed(2)}</button>`).join('')}</div></div><div><span>${t('vw')}</span><div class="chips">${LTX.vs.map(([v,l])=>`<button class="chip" data-lv="${v}">${L3(l)}</button>`).join('')}</div></div></div>
+ <div class="ltz"><h3>${t('cut')}</h3><div class="ltc"></div><ul class="ltq"><li><i></i>${t('l1')}</li><li><i class="p"></i>${t('l2')}</li><li><i class="d"></i>${t('l3')}</li></ul></div><p class="ltf">${t('f')}</p></div></div>`;
+ const pa=document.createElementNS('http://www.w3.org/2000/svg','path');pa.setAttribute('d',RIMD);const len=pa.getTotalLength(),N=150;let q=[];for(let i=0;i<N;i++){const u=pa.getPointAtLength(len*i/N);q.push([-u.x,-u.y])}let ar=0;q.forEach((u,i)=>{const v=q[(i+1)%N];ar+=u[0]*v[1]-v[0]*u[1]});if(ar<0)q.reverse();
+ return{shape:q,tr:Object.fromEntries(['edge','centre','nasal','temporal','cut'].map(k=>[k,t(k)]))}}
+async function ltOpen(keep){const s=ST.single;const o=ltBuild(),old=LT&&LT.S;LT&&LT.hide();LT=null;$('#lt').hidden=false;try{const m=await(ltP||(ltP=import('./a/lent.js?v=1')));LT=m.create($('#lt'),o);LT.show(keep&&old?old.P:s.sph,keep&&old?old.n:s.idx);if(!keep)$('[data-lx]').focus()}catch(e){console.error(e);ltP=null;ltClose();toast('3D is not available here.')}}
+function ltClose(){$('#lt').hidden=true;LT&&LT.hide()}
+$('#lt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('lx'in b.dataset){ltClose();$('[data-b=lent]')?.focus()}else if(b.dataset.ln)LT.index(+b.dataset.ln);else if(b.dataset.lv)LT.view(b.dataset.lv)});
+$('#lt').addEventListener('input',e=>{if(e.target.id=='ltR')LT.power(+e.target.value)});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('#lt').hidden)ltClose()});addEventListener('hashchange',()=>{if(!$('#lt').hidden)ltClose()});
 
 /* ---------- EMAAR myopia control ---------- */
 const P2=(en,fa,ar)=>({en,fa,ar:ar||en});
@@ -744,10 +771,17 @@ const SCENES=[['cam','Camera'],['night','Night drive'],['day','Day drive'],['coa
 const scOk=(k,id)=>!(k=='night'&&(id=='photo'||id=='polar'))&&!(k=='pond'&&id!='polar')&&!(IMS.includes(k)&&(!M10.includes(id)||(k=='cockpit'&&id!='life')));
 const SCZ={day:1.12,coast:1.2,night:1.2,pond:1.02};let pondWas=false;
 
-const SVI={.24:{en:'<b>EMAAR AI</b> (mimesys® Essence) — AI turns real gaze-dynamics data into a single vision lens tuned to how the wearer looks. Better visual posture, wider intermediate and near field, digital-ready clarity. 3 versions: children, young wearers and pre-presbyopes. Free Form, from spherical semi-finished blanks; works with every index and AR coating.',
+/* single vision families: 0 standard, 1 aspheric, 2 double aspheric */
+const SVB=[1,.40,.07],svLv=s=>s.design==2?(s.idx>=1.6?2:1):[0,0,1,1,2,2,2][s.design],svLen=s=>s.design==4||s.design==5;
+const SVN=[{en:'Standard',fa:'استاندارد',ar:'قياسية'},{en:'Aspheric',fa:'آسفریک',ar:'لاكروية'},{en:'Double aspheric',fa:'دبل آسفریک',ar:'لاكروية مزدوجة'}];
+const SVT=[{en:'Full, clear vision from edge to edge. With higher powers, straight lines bend a little in the corners.',fa:'دید کامل و شفاف از لبه تا لبه. در نمره‌های بالا خطوط صاف در گوشه‌ها کمی خم دیده می‌شوند.',ar:'رؤية كاملة وواضحة من الحافة إلى الحافة. مع القوى العالية تنحني الخطوط المستقيمة قليلاً في الزوايا.'},
+{en:'Full, clear vision from edge to edge. One aspheric surface keeps the picture flatter in the corners, and the lens is slimmer.',fa:'دید کامل و شفاف از لبه تا لبه. یک سطح آسفریک تصویر گوشه‌ها را صاف‌تر و عدسی را ظریف‌تر می‌کند.',ar:'رؤية كاملة وواضحة من الحافة إلى الحافة. سطح لاكروي واحد يجعل الصورة أكثر استواءً في الزوايا والعدسة أنحف.'},
+{en:'Full, clear vision from edge to edge. Both surfaces are aspheric: lines stay straight right into the corners, in the slimmest lens.',fa:'دید کامل و شفاف از لبه تا لبه. هر دو سطح آسفریک است: خطوط تا خود گوشه‌ها صاف می‌مانند و عدسی ظریف‌ترین حالت را دارد.',ar:'رؤية كاملة وواضحة من الحافة إلى الحافة. السطحان لاكرويان: تبقى الخطوط مستقيمة حتى الزوايا مع أنحف عدسة.'}];
+const SVR={en:'RIVAL Remove is aspheric up to index 1.56 and double aspheric from index 1.60.',fa:'RIVAL Remove تا ضریب ۱.۵۶ آسفریک و از ضریب ۱.۶۰ به بالا دبل آسفریک است.',ar:'عدسة RIVAL Remove لاكروية حتى المعامل 1.56 ولاكروية مزدوجة ابتداءً من 1.60.'};
+const SVI={5:{en:'<b>EMAAR AI</b> (mimesys® Essence) — AI turns real gaze-dynamics data into a single vision lens tuned to how the wearer looks. Better visual posture, wider intermediate and near field, digital-ready clarity. 3 versions: children, young wearers and pre-presbyopes. Free Form, from spherical semi-finished blanks; works with every index and AR coating.',
 fa:'<b>EMAAR AI</b> (mimesys® Essence) — هوش مصنوعی داده‌ی واقعی نگاه کاربر را به لنز تک‌دید شخصی تبدیل می‌کند. پوسچر بهتر، میدان دید میانی و نزدیک بازتر و وضوح مناسب دیجیتال. ۳ نسخه: کودکان، جوانان و پیش‌پیرچشمی. تراش Free Form از بلنک نیمه‌تمام کروی؛ سازگار با همه‌ی ضریب‌ها و پوشش‌های AR.',
 ar:'<b>EMAAR AI</b> (mimesys® Essence) — يحوّل الذكاء الاصطناعي بيانات حركة النظر الحقيقية إلى عدسة أحادية الرؤية مخصصة. وضعية أفضل، مجال رؤية أوسع للمسافة المتوسطة والقريبة ووضوح مناسب للشاشات. ٣ إصدارات: الأطفال والشباب وما قبل طول النظر الشيخوخي. تصنيع Free Form من فراغات كروية نصف مصنّعة؛ متوافقة مع كل المعاملات وطلاءات AR.'},
-.14:{en:'<b>EMAAR VR</b> (mimesys® with VR) — a VR headset maps the wearer\'s gaze dynamics (VMAP code) and Morphing builds the lens surface from scratch for that map. Technologies: Gaze Analyzer, ClearView, ErgoPath, ThinMax, Binocular Balance, OptiMesh, Digital Profile. Order data: IPD/NPD, fitting height, wrap, pantoscopic angle, VMAP, HBOX, VBOX, NWD, BVD + prescription.',
+6:{en:'<b>EMAAR VR</b> (mimesys® with VR) — a VR headset maps the wearer\'s gaze dynamics (VMAP code) and Morphing builds the lens surface from scratch for that map. Technologies: Gaze Analyzer, ClearView, ErgoPath, ThinMax, Binocular Balance, OptiMesh, Digital Profile. Order data: IPD/NPD, fitting height, wrap, pantoscopic angle, VMAP, HBOX, VBOX, NWD, BVD + prescription.',
 fa:'<b>EMAAR VR</b> (mimesys® with VR) — هدست VR حرکت نگاه کاربر را نقشه‌برداری می‌کند (کد VMAP) و فناوری Morphing سطح لنز را از صفر برای همان نقشه می‌سازد. فناوری‌ها: Gaze Analyzer، ClearView، ErgoPath، ThinMax، Binocular Balance، OptiMesh، Digital Profile. اطلاعات سفارش: IPD/NPD، ارتفاع نصب، Wrap، زاویه‌ی پانتوسکوپیک، VMAP، HBOX، VBOX، NWD، BVD و نسخه.',
 ar:'<b>EMAAR VR</b> (mimesys® with VR) — ترسم نظارة VR خريطة حركة نظر المستخدم (رمز VMAP) وتبني تقنية Morphing سطح العدسة من الصفر وفقها. التقنيات: Gaze Analyzer وClearView وErgoPath وThinMax وBinocular Balance وOptiMesh وDigital Profile. بيانات الطلب: IPD/NPD، ارتفاع التركيب، الانحناء، الزاوية البانتوسكوبية، VMAP، HBOX، VBOX، NWD، BVD والوصفة.'}};
 const LIFE=[
@@ -830,10 +864,10 @@ function planSVG(d){const cx=100,cy=172,R={1:34,2:66,4:132}[d],pt=(r,a)=>`${cx+r
 const NEAR={el:null,w:1,h:1};{const im=new Image();im.onload=()=>{NEAR.el=im;NEAR.w=im.width;NEAR.h=im.height;NEAR.up=1};im.src='a/tablet.webp'}
 const DEP={up:0};{const im=new Image();im.onload=()=>{DEP.el=im;DEP.up=1};im.src='a/office-depth.png'}
 const MODS=[
-{id:'single',mode:6,t:'Single Vision',e:'Single Vision Lenses',d:'Edge clarity across designs',
- lens:{k:'design',o:[['RIVAL Power',1],['RIVAL Remove',.82],['EMAAR Version',.66],['EMAAR Monopol',.5],['EMAAR Multi',.36],['EMAAR AI',.24],['EMAAR VR',.14]]},
- ctl:[{t:'info',f:s=>SVI[s.design]?L3(SVI[s.design]):'Move between designs to compare how sharp the lens stays toward the edge.'},{t:'range',k:'sph',l:'Sphere',min:-10,max:8,step:.25,f:dio},{t:'range',k:'cyl',l:'Cylinder',min:-4,max:0,step:.25,f:dio},{t:'range',k:'ax',l:'Axis',min:0,max:180,step:5,f:v=>v+'°'}],
- def:{design:.36,sph:-4,cyl:-1.5,ax:90}},
+{id:'single',mode:6,t:'Single Vision',e:'Single Vision Lenses',d:'Straight, clear images edge to edge',
+ lens:{k:'design',o:[['RIVAL Power',0],['EMAAR Version',1],['RIVAL Remove',2],['EMAAR Monopol',3],['EMAAR Multi',4],['EMAAR AI',5],['EMAAR VR',6]],sub:(v,s)=>L3(SVN[svLv({design:v,idx:s.idx})])},
+ ctl:[{t:'info',f:s=>`<b class="svl">${L3(SVN[svLv(s)])}</b>${L3(SVT[svLv(s)])}${s.design==2?'<br>'+L3(SVR):''}`},{t:'btn',k:'lent',l:'Lenticularization in 3D',if:svLen},{t:'chips',k:'idx',l:'Index',o:[['1.50',1.5],['1.56',1.56],['1.60',1.6],['1.67',1.67],['1.74',1.74]]},{t:'range',k:'sph',l:'Sphere',min:-16,max:14,step:.25,f:dio},{t:'range',k:'cyl',l:'Cylinder',min:-6,max:0,step:.25,f:dio},{t:'range',k:'ax',l:'Axis',min:0,max:180,step:5,f:v=>v+'°'},{t:'toggle',k:'grid',l:'Show straight lines'},{t:'info',f:s=>L3(SVI[s.design]),if:s=>!!SVI[s.design]}],
+ def:{design:0,idx:1.6,sph:-8,cyl:-1.5,ax:90,grid:1}},
 {id:'prog',mode:10,scene:'path',t:'Progressive',e:'Progressive Lenses',d:'Far, intermediate and near zones',
  lens:{k:'w',o:[['RIVAL Normal',.4],['RIVAL Grand',.48],['RIVAL Pro',.66],['EMAAR Fine',.52],['EMAAR Better',.7],['EMAAR Top',.85],['EMAAR Max level',1],['EMAAR AI',1.08],['EMAAR VR',1.16],['EMAAR Office Pro',-1]]},
  ctl:[{t:'range',k:'pw',l:'Distance power',min:-6,max:6,step:.25,f:dio},{t:'range',k:'add',l:'Addition',min:.75,max:3.5,step:.25,f:dio},{t:'multi',l:'Show',o:[['Zone lines','lines'],['Zone names','names'],['Reading tablet','tab'],['Distortion map','map'],['Corridor','path']]},{t:'btn',k:'v3',l:'Turn the lens in 3D'},{t:'range',k:'ins',l:'Near inset',min:0,max:5,step:.25,f:v=>v.toFixed(2)+' mm',if:s=>s.path||s.map},{t:'range',k:'cor',l:'Corridor length',min:9,max:17,step:1,f:v=>v+' mm',if:s=>s.path||s.map}],
@@ -901,7 +935,7 @@ function toast(t,ms=4200){const e=$('#toast');e.textContent=t;e.hidden=false;cle
 function renderPanels(){
  const m=cur,s=ST[m.id];
  $('#vt').textContent=m.t;$('#capT').textContent=m.e;
- $('#lensP').innerHTML='<h3>Lens type</h3>'+m.lens.o.map(o=>`<button class="lb${s[m.lens.k]==o[1]?' on':''}" data-k="${m.lens.k}" data-v="${o[1]}">${o[0]}</button>`).join('');
+ $('#lensP').innerHTML='<h3>Lens type</h3>'+m.lens.o.map(o=>`<button class="lb${s[m.lens.k]==o[1]?' on':''}" data-k="${m.lens.k}" data-v="${o[1]}">${m.lens.sub?`<span>${o[0]}<small>${m.lens.sub(o[1],s)}</small></span>`:o[0]}</button>`).join('');
  $('#ctlP').innerHTML='<h3>Settings</h3><div class="c"><span class="cl">Scene</span><div class="chips">'+SCENES.filter(x=>scOk(x[0],m.id)).map(([k,n])=>`<button class="chip${scene==k?' on':''}" data-sc="${k}">${n}</button>`).join('')+'</div></div>'+m.ctl.map((c,i)=>{
   if(c.if&&!c.if(s))return '';
   if(c.t=='range')return `<div class="c"><label for="r${i}">${c.l}<b id="v${i}">${c.f(s[c.k])}</b></label><input type="range" id="r${i}" data-r="${c.k}" data-i="${i}" min="${c.min}" max="${c.max}" step="${c.step}" value="${s[c.k]}"></div>`;
@@ -924,6 +958,7 @@ function onPanel(e){
  else if(b.dataset.t){s[b.dataset.t]=s[b.dataset.t]?0:1;if(b.dataset.t=='water'&&s.water)splash();renderPanels()}
  else if(b.dataset.b=='go'){photoAnim=performance.now()}
  else if(b.dataset.b=='v3'){p3Open()}
+ else if(b.dataset.b=='lent'){ltOpen()}
  else if(b.dataset.b=='myo'){location.hash='myopia'}
  else if(b.dataset.b=='tl'){location.hash='photo-timing'}
  else if(b.dataset.b=='tilt'){askTilt()}
@@ -1090,11 +1125,11 @@ void main(){
    r=tint(r,uX.rgb,uX.a);r=clamp((r-.5)*uY.x+.5,0.,1.);}
   else if(uMode==5){float gl2=uP.y;vec3 glare=b+vec3(.1,.25,1.)*smoothstep(.45,1.,Y(b))*.45*gl2;glare.b*=1.+.12*gl2;
    if(uP.x>.5){r=b;r.b*=.93;r*=vec3(1.,.99,.95);r=(r-.5)*1.06+.5;}else r=glare;}
-  else if(uMode==6){float sph=uP.x,cyl=uP.y,ax=uP.z,D=uP.w;float rr=min(length(q),1.2);
-   float m=1.-sph*.02;vec2 pp=c+(p-c)/m;pp=c+(pp-c)*(1.+sph*.025*D*rr*rr);
-   float re=length(q*vec2(1.,.85));float r0=mix(.78,.22,D);float br=(abs(sph)*.75+abs(cyl)*1.)*D*smoothstep(r0,r0+.6,re)*ls*1.7;
-   vec2 dr=vec2(cos(ax),-sin(ax));float an=1.-clamp(abs(cyl)/(abs(sph)+abs(cyl)+.25),0.,.85);
-   r=B(pp,br,dr,an);}
+  else if(uMode==6){float sph=uP.x,cyl=uP.y,ax=uP.z,D=uP.w;vec2 nn=vec2(sin(ax),cos(ax));float rr=dot(q*vec2(1.,.85),q*vec2(1.,.85));
+   vec2 d=p-c,pw=d*sph+nn*dot(d,nn)*cyl;            /* power along each meridian */
+   vec2 mg=d-pw*.016;vec2 pp=c+mg-pw*.030*D*min(rr,1.5);
+   r=S(pp);
+   if(uQ.x>.0){float st=uL.z*.25;vec2 g=abs(fract((pp-c)/st+.5)-.5)*st,fw=fwidth((pp-c)/st)*st;vec2 a=1.-smoothstep(vec2(.45),vec2(1.35),g/max(fw,vec2(1e-4))/max(1.,uD*.62));float gr=max(a.x,a.y),l0=Y(r);r=mix(r,mix(vec3(1.),vec3(.11,.08,.25),smoothstep(.55,.8,l0)),gr*.62*uQ.x);}}
   else if(uMode==7&&uDn>1){float pw=uP.x,ad=uP.y;vec2 a=vec2(abs(q.x),q.y);float dm=1e3,sa=0.,ac=0.;bool ins=false;int n=uDn;
    for(int i=0;i<15;i++){if(i>=n-1)break;vec2 p0=uDr[i].xy,p1=uDr[i+1].xy,sg2=p1-p0;float L2=length(sg2);float t=clamp(dot(a-p0,sg2)/(L2*L2),0.,1.);float dd=length(a-p0-sg2*t);if(dd<dm){dm=dd;sa=ac+t*L2;}ac+=L2;}
    for(int i=0;i<17;i++){if(i>n+1)break;int j=i+1>n+1?0:i+1;vec2 v0=i<n?uDr[i].xy:i==n?vec2(2.5,uDr[n-1].y):vec2(2.5,uDr[0].y);vec2 v1=j<n?uDr[j].xy:j==n?vec2(2.5,uDr[n-1].y):vec2(2.5,uDr[0].y);
@@ -1328,7 +1363,7 @@ function frame(now){
   let g=grav||[0,0];if(shakeT){const e=(now-shakeT)/1000;if(e<3)g=[Math.sin(e*2.2)*5,8];else shakeT=0}
   if(s.water){stepDrops(dt,g);const n=Math.min(80,drops.length);for(let i=0;i<n;i++){const d=drops[i];DR[i*4]=d.x;DR[i*4+1]=d.y;DR[i*4+2]=d.r*(1-(d.mv||0)*.2);DR[i*4+3]=d.st*(1+(d.mv||0))}gl.uniform4fv(U.uDr,DR);gl.uniform1i(U.uDn,n)}}
  else if(m==5){P=[s.on,s.glow/100,0,0]}
- else if(m==6){P=[s.sph,s.cyl,s.ax*Math.PI/180,s.design]}
+ else if(m==6){const tg=SVB[svLv(s)];s._d=s._d==null?tg:s._d+(tg-s._d)*Math.min(1,dt*7);s._g=(s._g||0)+((s.grid?1:0)-(s._g||0))*Math.min(1,dt*7);P=[s.sph,s.cyl,s.ax*Math.PI/180,s._d];Q=[s._g,0,0,0]}
  else if(m==7){P=[s.pw,s.add,s.w,0];Q=[s.lines,0,0,0];{const z=PZ[s.w];if(z){for(let i=0;i<z.length;i++){DR[i*4]=z[i][0];DR[i*4+1]=z[i][1];DR[i*4+2]=0;DR[i*4+3]=0}gl.uniform4fv(U.uDr,DR);gl.uniform1i(U.uDn,z.length)}else gl.uniform1i(U.uDn,0)}
   const z=[['zF',0,.6],['zM',.06,-.12],['zN',.1,-.68]];z.forEach(([id,x,y])=>{const e=document.getElementById(id);if(e){e.style.left=(g.cx+x*g.a)+'px';e.style.top=(g.cy-y*g.b)+'px';e.hidden=!s.lines||(s.w<0&&id=='zF')}})}
  else if(m==8){P=[s.pw,s.cor,0,0]}
