@@ -1,9 +1,9 @@
 import { $, $$, state, camera, camError, dialog, toast, askCustomer, setCustomer, on, esc } from './core.js';
-import * as measure from './measure.js?v=15';
-import * as studio from './studio.js?v=15';
-import * as records from './records.js?v=15';
-import * as frame from './frame3d.js?v=15';
-import * as order from './rx.js?v=15';
+import * as measure from './measure.js?v=16';
+import * as studio from './studio.js?v=16';
+import * as records from './records.js?v=16';
+import * as frame from './frame3d.js?v=16';
+import * as order from './rx.js?v=16';
 
 const VIEWS = { home: { t: 'Welcome' }, measure: { t: 'Measure', m: measure }, studio: { t: 'Lens Studio', m: studio }, frame: { t: 'Frame 3D', m: frame }, order: { t: 'Order', m: order }, records: { t: 'Customers', m: records } };
 let cur = 'home';

@@ -1,14 +1,14 @@
 // Order: prescription photo + voice + form, joined with the measurement and sent to Nikoptic.
 import { $, $$, state, camera, camError, videoToCanvas, fileToCanvas, esc, fmt, toast, on, emit, dialog, saveToCustomer, askCustomer, uid } from './core.js';
-import { scanFx } from './scanfx.js?v=15';
-import { openWheel, show as rxShow } from './wheel.js?v=15';
-import * as fa from './voice.js?v=15';
-import { parseSpeech, parsePrinted } from './rxparse.js?v=15';
-import { drawSheet, openSheet } from './sheet.js?v=15';
-import { usePhoto } from './studio.js?v=15';
-import { ORDER_API } from './config.js?v=15';
+import { scanFx } from './scanfx.js?v=16';
+import { openWheel, show as rxShow } from './wheel.js?v=16';
+import * as fa from './voice.js?v=16';
+import { parseSpeech, parsePrinted } from './rxparse.js?v=16';
+import { drawSheet, openSheet } from './sheet.js?v=16';
+import { usePhoto } from './studio.js?v=16';
+import { ORDER_API } from './config.js?v=16';
 
-const PROD = { 'EMAAR single vision': ['Version', 'Monopol', 'Multi', 'AI', 'VR'], 'RIVAL single vision': ['Power Remove', 'Remove'], 'EMAAR progressive': ['Fine', 'Better', 'Top', 'Max level', 'AI', 'VR', 'Office Pro'], 'RIVAL progressive': ['Normal', 'Grand', 'Pro'], 'RIVAL bifocal': ['S-28', 'Invisible'], 'EMAAR myopia control': ['Myotech 1', 'Myotech 2', 'Contrast', 'PRO', 'ZONES', 'PAL'] };
+const PROD = { 'EMAAR single vision': ['Version', 'Monopol', 'Multi', 'AI', 'VR'], 'RIVAL single vision': ['Power', 'Remove'], 'EMAAR progressive': ['Fine', 'Better', 'Top', 'Max level', 'AI', 'VR', 'Office Pro'], 'RIVAL progressive': ['Normal', 'Grand', 'Pro'], 'RIVAL bifocal': ['S-28', 'Invisible'], 'EMAAR myopia control': ['Myotech 1', 'Myotech 2', 'Contrast', 'PRO', 'ZONES', 'PAL'] };
 const COAT = ['HC — Hard Coating', 'Natural Plus Carboniom', 'NANO — Anti-Reflective', 'LRC — Low Reflection', 'Anti-Glare Purple', 'NATURAL — Super Hydrophobic Plus', 'Night Vision', 'Dark Yellow', 'Gold Mirror', 'Fire Mirror', 'Silver Mirror', 'Blue Mirror'];
 const F = [['sph', 'SPH', .25], ['cyl', 'CYL', .25], ['ax', 'AX', 1], ['add', 'ADD', .25], ['pd', 'PD', .5], ['dia', 'DIA', 1], ['base', 'BASE', .5], ['fit', 'FIT', .5]];
 const root = $('#oForm'), stage = $('#oStage'), img = $('#oImg');

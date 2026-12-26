@@ -1,10 +1,10 @@
 // Frame 3D: scan the customer's frame with a photo, cut the real lenses to it and show their thickness, also live on the face.
 import * as THREE from 'three';
-import { makeFrame, studioEnv, bend, STYLES } from '../lib/eyewear.js?v=15';
-import { makeCutLens, makeShadow, Turn, BEV } from '../lib/lens3d.js?v=15';
-import { contour as ell, fitLenses, bbox, SHAPES } from './lensfit.js?v=15';
-import { scanFx } from './scanfx.js?v=15';
-import { openWheel, show as rxShow } from './wheel.js?v=15';
+import { makeFrame, studioEnv, bend, STYLES } from '../lib/eyewear.js?v=16';
+import { makeCutLens, makeShadow, Turn, BEV } from '../lib/lens3d.js?v=16';
+import { contour as ell, fitLenses, bbox, SHAPES } from './lensfit.js?v=16';
+import { scanFx } from './scanfx.js?v=16';
+import { openWheel, show as rxShow } from './wheel.js?v=16';
 import { $, $$, state, camera, camError, detectFace, detectStill, irisInfo, videoToCanvas, fileToCanvas, loadImage, sizeCanvas, clamp, fmt, esc, toast, on, dialog, emit } from './core.js';
 
 const IDX = [{ n: 1.50, tc: 2.0, rho: 1.32 }, { n: 1.56, tc: 1.8, rho: 1.28 }, { n: 1.60, tc: 1.5, rho: 1.30 }, { n: 1.67, tc: 1.3, rho: 1.35 }, { n: 1.74, tc: 1.2, rho: 1.46 }];
