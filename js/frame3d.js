@@ -1,9 +1,10 @@
 // Frame 3D: scan the customer's frame with a photo, cut the real lenses to it and show their thickness, also live on the face.
 import * as THREE from 'three';
-import { makeFrame, studioEnv, bend, STYLES } from '../lib/eyewear.js?v=11';
-import { makeCutLens, makeShadow, Turn, BEV } from '../lib/lens3d.js?v=11';
-import { contour as ell, fitLenses, bbox, SHAPES } from './lensfit.js?v=11';
-import { scanFx } from './scanfx.js?v=11';
+import { makeFrame, studioEnv, bend, STYLES } from '../lib/eyewear.js?v=12';
+import { makeCutLens, makeShadow, Turn, BEV } from '../lib/lens3d.js?v=12';
+import { contour as ell, fitLenses, bbox, SHAPES } from './lensfit.js?v=12';
+import { scanFx } from './scanfx.js?v=12';
+import { openWheel, show as rxShow } from './wheel.js?v=12';
 import { $, $$, state, camera, camError, detectFace, detectStill, irisInfo, videoToCanvas, fileToCanvas, loadImage, sizeCanvas, clamp, fmt, esc, toast, on, dialog, emit } from './core.js';
 
 const IDX = [{ n: 1.50, tc: 2.0, rho: 1.32 }, { n: 1.56, tc: 1.8, rho: 1.28 }, { n: 1.60, tc: 1.5, rho: 1.30 }, { n: 1.67, tc: 1.3, rho: 1.35 }, { n: 1.74, tc: 1.2, rho: 1.46 }];
@@ -168,7 +169,7 @@ function model() {
   const z = resample(shapeOf().map(([x, y]) => [x * A / 2, y * B / 2])), left = z.map((p, i) => { const q = z[(N / 2 - i + N) % N]; return [-q[0], q[1]]; }), conv = (P, c) => P.map(([x, y]) => [c + x, -y]).reverse(); // y up, counter-clockwise
   const M = state.measurement, x = rx(), eR = G.eyes && !M ? un(G.eyes.R.x, G.eyes.R.y) : null, eL = eR && un(G.eyes.L.x, G.eyes.L.y), pd = +x.pd || 0, mid = (cR[0] + cL[0]) / 2;
   const pdR = +x.pdR || (pd ? pd / 2 : M ? M.pdR : eR ? (mid - eR[0]) * k : 31.5), pdL = +x.pdL || (pd ? pd / 2 : M ? M.pdL : eL ? (eL[0] - mid) * k : 31.5);
-  const hR = M ? M.hR : eR ? (cR[1] - eR[1]) * k + B / 2 : B / 2 + 2, hL = M ? M.hL : eL ? (cL[1] - eL[1]) * k + B / 2 : B / 2 + 2;
+  const hR = O.fo?.R ? O.fo.R : M ? M.hR : eR ? (cR[1] - eR[1]) * k + B / 2 : B / 2 + 2, hL = O.fo?.L ? O.fo.L : M ? M.hL : eL ? (cL[1] - eL[1]) * k + B / 2 : B / 2 + 2;
   return { A, B, DBL, R: conv(z, -X), L: conv(left, X), ocR: [-pdR, -B / 2 + hR], ocL: [pdL, -B / 2 + hL], pdR, pdL };
 }
 const sag = (F, r, n) => { if (Math.abs(F) < 1e-6) return 0; const R = (n - 1) * 1000 / Math.abs(F); r = Math.min(r, R * .999); return Math.sign(F) * (R - Math.sqrt(R * R - r * r)); };
@@ -181,7 +182,9 @@ export function cutLens(pts, oc, p, I) { // thickness of a sphero-cylindrical le
   const zf = (x, y) => -sag(F1, Math.hypot(x - oc[0], y - oc[1]), n), T = pts.map(q => t(q[0], q[1]));
   let area = 0, vol = 0; const cx = pts.reduce((a, q) => a + q[0], 0) / pts.length, cy = pts.reduce((a, q) => a + q[1], 0) / pts.length;
   pts.forEach((q, i) => { const u = pts[(i + 1) % pts.length], a = Math.abs((q[0] - cx) * (u[1] - cy) - (u[0] - cx) * (q[1] - cy)) / 2; area += a; for (const [r, w] of [[.2, .1], [.5, .3], [.8, .6]]) vol += a * w * t(cx + (q[0] - cx) * r, cy + (q[1] - cy) * r); });
-  return { t, zf, tc, T, max: Math.max(...T), min: Math.min(...T), g: vol / 1000 * I.rho, n };
+  // a surface this steep cannot reach the edge of the shape: such powers are made as lenticular lenses
+  const reach = F => Math.abs(F) < 1e-6 ? 1e9 : (n - 1) * 1000 / Math.abs(F) * .97, far = Math.max(...pts.map(q => Math.hypot(q[0] - oc[0], q[1] - oc[1]))), over = far > Math.min(reach(F1), reach(p.s - F1v), reach(p.s + p.c - F1v));
+  return { over, t, zf, tc, T, max: Math.max(...T), min: Math.min(...T), g: vol / 1000 * I.rho, n };
 }
 const sector = (pts, T, nasalRight) => { const b = box(pts), cx = (b.l + b.r) / 2; let na = 0, te = 0; pts.forEach((q, i) => { const right = q[0] > cx + (b.r - b.l) * .32, left = q[0] < cx - (b.r - b.l) * .32; if (nasalRight ? right : left) na = Math.max(na, T[i]); if (nasalRight ? left : right) te = Math.max(te, T[i]); }); return { na, te }; };
 
@@ -225,8 +228,6 @@ function render3(t) {
   T.sh.visible = n === 1 && O.light; T.sh.position.set(0, (lo.y - hi.y) / 2 - 7, lo.z * .4); T.sh.scale.set((hi.x - lo.x) * .62, 7, 1); T.r.render(T.a, T.cam);
   if (!T.lab || t - T.lab > 250) { T.lab = t; labels.innerHTML = n < 2 ? '' : T.sets.map(g => { const u = new THREE.Vector3(g.userData.c[0], g.userData.c[1] + ch / 2, 0).project(T.cam), r = g.userData.res; return `<div class="tag" style="left:${(u.x + 1) * 50}%;top:${Math.max(8, (1 - u.y) / 2 * h - (rows > 1 ? 6 : 40))}px">${g.userData.i < 0 ? 'Selected ' + [...new Set(['R', 'L'].map(k => IDX[O.ix[k]].n.toFixed(2)))].join(' / ') : IDX[g.userData.i].n.toFixed(2)}<small>thickest ${fmt(Math.max(r.R.max, r.L.max, r.R.tc, r.L.tc))} mm · ${fmt(r.R.g + r.L.g)} g</small></div>`; }).join(''); }
 }
-function rxTable() { const x = rx(), c = (k, f, st, ph) => `<input type="number" step="${st}" data-e="${k}" data-f="${f}" value="${x[k]?.[f] ?? ''}" placeholder="${ph}">`; return `<div class="rxs"><span></span><i>SPH</i><i>CYL</i><i>AX</i>${['R', 'L'].map(k => `<b>${k}</b>${c(k, 'sph', .25, '0.00')}${c(k, 'cyl', .25, '0.00')}${c(k, 'ax', 1, '–')}`).join('')}</div>`; }
-function bindRx() { $$('.rxs input', panel).forEach(i => i.oninput = () => { const x = rx(); x[i.dataset.e] ||= {}; x[i.dataset.e][i.dataset.f] = i.value === '' ? null : +i.value; dirty = true; emit('rx'); }); }
 function panel3d() {
   panel.innerHTML = `<h4 style="margin-top:0">Thickness in this frame</h4><div class="results" id="fStats" style="grid-template-columns:auto 1fr 1fr"></div>
     <h4>Angle</h4><div class="seg" id="fAng">${[['auto', 'Auto'], ['q', '3D'], ['front', 'Front'], ['side', 'Side'], ['top', 'Top'], ['back', 'Back']].map(([v, l]) => `<button data-v="${v}" style="padding:10px 4px">${l}</button>`).join('')}</div><p class="muted small" style="margin:6px 0 0">Drag the glasses to turn them to any angle.</p>
@@ -281,29 +282,30 @@ function drawFace() {
   } else if (!O.photo) hint('Look at the camera', 'warn'); if (T.face.visible && !O.photo) hint('');
   T.r.render(T.b, T.ort);
 }
-on('rx', () => { dirty = true; });
+on('rx', () => { dirty = true; if (step === '3d') rxVals(); });
 
 /* ---------- 5. showroom overlay: prescription strip, tools, live numbers, index cards, 360° section ---------- */
 const labEl = $('#fLab'), ic = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
 const TOOLS = [['fr', 'Frame', ic('<circle cx="6.5" cy="13" r="3.8"/><circle cx="17.5" cy="13" r="3.8"/><path d="M10.3 12.4q1.7-1.2 3.4 0M2.7 12l1-4M21.3 12l-1-4"/>')], ['cut', 'Cut 360°', ic('<path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4M4 12h16"/>')], ['cmp', 'Compare 1.50', ic('<path d="M12 3v18M8 7H4v10h4M16 7h4v10h-4"/>')], ['one', 'Real size 1:1', ic('<path d="M3 8h18v8H3zM7 8v3M11 8v4M15 8v3M19 8v4"/>')], ['cal', 'Calibrate', ic('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>')], ['light', 'Light', ic('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>')], ['shot', 'Picture', ic('<path d="M4 8h3l1.6-2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.3"/>')], ['full', 'Full screen', ic('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>')], ['reset', 'Reset view', ic('<path d="M5 12a7 7 0 1 1 2 5M5 12V7M5 12h5"/>')], ['ui', 'Hide panels', ic('<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.6"/>')]];
 const OPT = k => ({ fr: O.fr, cut: O.cut != null, cmp: O.cmp, one: O.one, light: O.light, ui: !O.ui })[k];
 function buildLab() {
-  const x = rx(), f = (k, n, l, st, ph) => `<label><span>${l}</span><input inputmode="decimal" type="number" step="${st}" data-e="${k}" data-f="${n}" value="${x[k]?.[n] == null ? '' : n === 'ax' ? x[k][n] : (+x[k][n]).toFixed(2)}" placeholder="${ph}"></label>`;
+  const x = rx(), f = (k, n, l, st, ph) => `<label><span>${l}</span><button type="button" class="rxv" data-e="${k}" data-f="${n}" aria-label="${k === 'R' ? 'OD' : 'OS'} ${l}"></button></label>`;
   labEl.innerHTML = `<div class="lrx">${['R', 'L'].map(k => `<div><b>${k === 'R' ? 'OD' : 'OS'}<i>${k === 'R' ? 'Right' : 'Left'}</i></b>${f(k, 'sph', 'Sphere', .25, noRx() ? '−4.00' : '0.00')}${f(k, 'cyl', 'Cylinder', .25, '0.00')}${f(k, 'ax', 'Axis', 1, '0')}<label><span>Index</span><select data-ix="${k}">${IDX.map((q, i) => `<option value="${i}" ${O.ix[k] === i ? 'selected' : ''}>${q.n.toFixed(2)}</option>`).join('')}</select></label></div>`).join('')}</div>
     <div class="ltool">${TOOLS.map(([k, n, i]) => `<button data-t="${k}" class="${OPT(k) ? 'on' : ''}" title="${n}">${i}<span>${n}</span></button>`).join('')}</div>
     <div class="lcut" id="lCut" hidden></div>
     <div class="lnum"><div data-n="R"></div><div class="mid" data-n="P"></div><div data-n="L"></div></div>
-    <div class="lidx" id="lIdx"></div>`;
+    <div class="lidx" id="lIdx"></div>`; rxVals();
 }
+function rxVals() { const x = rx(), none = noRx(); $$('.rxv', labEl).forEach(b => { const f = b.dataset.f, v = x[b.dataset.e]?.[f], ph = f === 'sph' ? none ? '−4.00' : '0.00' : f === 'cyl' ? '0.00' : '–'; b.classList.toggle('ph', v == null); b.textContent = v == null ? ph : f === 'ax' ? v + '°' : rxShow(f, v); }); }
 const shown = {}; let numRaf = 0;
 function tween(el, v, dec) { const k = el.dataset.k, a = shown[k] ?? v, t0 = performance.now(); clearInterval(el._t); const go = () => { const q = Math.min(1, (performance.now() - t0) / 350), e = 1 - (1 - q) ** 3, u = a + (v - a) * e; shown[k] = u; el.textContent = u.toFixed(dec); if (q >= 1) clearInterval(el._t); }; el._t = setInterval(go, 30); go(); }
 function lab() {
   if (step !== '3d' || !T.sets.length) return; const r = T.sets[T.sets.length - 1].userData.res, mx = k => Math.max(r[k].max, r[k].tc);
-  for (const k of ['R', 'L']) { const d = $(`[data-n=${k}]`, labEl); if (!d.firstChild) d.innerHTML = `<em>${k === 'R' ? 'OD' : 'OS'}</em><p><span>Thickest edge</span><b><i data-k="t${k}"></i><small>mm</small></b></p><p><span>Weight</span><b class="s"><i data-k="g${k}"></i><small>g</small></b></p>`; tween($(`[data-k=t${k}]`, d), mx(k), 2); tween($(`[data-k=g${k}]`, d), r[k].g, 2); }
-  const p = $('[data-n=P]', labEl); if (!p.firstChild) p.innerHTML = '<p><span>Pair weight</span><b class="s"><i data-k="gp"></i><small>g</small></b></p>'; tween($('[data-k=gp]', p), r.R.g + r.L.g, 2);
+  for (const k of ['R', 'L']) { const d = $(`[data-n=${k}]`, labEl); if (!d.firstChild) d.innerHTML = `<em>${k === 'R' ? 'OD' : 'OS'}</em><p><span>Thickest edge</span><b><i data-k="t${k}"></i><small>mm</small></b></p><p><span>Weight</span><b class="s"><i data-k="g${k}"></i><small>g</small></b></p>`; const te = $(`[data-k=t${k}]`, d), ge = $(`[data-k=g${k}]`, d); d.classList.toggle('over', r[k].over); $('p span', d).textContent = r[k].over ? 'Lenticular lens needed' : 'Thickest edge'; if (r[k].over) for (const q of [te, ge]) { clearInterval(q._t); q.textContent = '–'; } else { tween(te, mx(k), 2); tween(ge, r[k].g, 2); } }
+  const p = $('[data-n=P]', labEl); if (!p.firstChild) p.innerHTML = '<p><span>Pair weight</span><b class="s"><i data-k="gp"></i><small>g</small></b></p>'; if (r.R.over || r.L.over) { const q = $('[data-k=gp]', p); clearInterval(q._t); q.textContent = '–'; } else tween($('[data-k=gp]', p), r.R.g + r.L.g, 2);
   // every index, same prescription and shape
-  const all = IDX.map(I => Math.max(...['R', 'L'].map(k => { const c = cutLens(r[k].loc, r[k].oc, eyeRx(k), I); return Math.max(c.max, c.tc); })));
-  $('#lIdx').innerHTML = IDX.map((q, i) => { const on = O.ix.R === i && O.ix.L === i, half = !on && (O.ix.R === i || O.ix.L === i), pc = Math.round((1 - all[i] / all[0]) * 100); return `<button data-i="${i}" class="${on ? 'on' : half ? 'half' : ''}"><b>${q.n.toFixed(2)}</b><span>${all[i].toFixed(1)} mm${pc > 0 ? ` · ${pc}% thinner` : ''}</span></button>`; }).join('');
+  const all = IDX.map(I => Math.max(...['R', 'L'].map(k => { const c = cutLens(r[k].loc, r[k].oc, eyeRx(k), I); return c.over ? NaN : Math.max(c.max, c.tc); })));
+  $('#lIdx').innerHTML = IDX.map((q, i) => { const on = O.ix.R === i && O.ix.L === i, half = !on && (O.ix.R === i || O.ix.L === i), pc = Math.round((1 - all[i] / all[0]) * 100); return `<button data-i="${i}" class="${on ? 'on' : half ? 'half' : ''}"><b>${q.n.toFixed(2)}</b><span>${isNaN(all[i]) ? 'Lenticular' : all[i].toFixed(1) + ' mm'}${pc > 0 ? ` · ${pc}% thinner` : ''}</span></button>`; }).join('');
   if (O.cut != null) cutCard();
 }
 function rayAt(k, deg) { // where the section plane meets the lens edge
@@ -328,13 +330,11 @@ function cutCard() {
   $('#lSvg').innerHTML = svg; $('#lV').innerHTML = vals; $('#lDeg').value = O.cut; $('#lDv').textContent = O.cut + '°'; $$('#lEye button').forEach(b => b.classList.toggle('on', b.dataset.c === O.eye));
 }
 const tools = () => { $$('.ltool button', labEl).forEach(b => b.classList.toggle('on', !!OPT(b.dataset.t))); stage.classList.toggle('light', O.light); labEl.classList.toggle('noui', !O.ui); };
-labEl.addEventListener('change', e => { const f = e.target.closest('[data-f]'); if (f && f.value !== '' && f.dataset.f !== 'ax') f.value = (+f.value).toFixed(2); const s = e.target.closest('[data-ix]'); if (s) { O.ix[s.dataset.ix] = +s.value; dirty = true; } });
-labEl.addEventListener('input', e => { const i = e.target.closest('[data-f]'); if (i) setRx(i, i.value === '' ? null : +i.value); });
-function setRx(i, v) { const x = rx(); if (noRx() && v != null) for (const k of ['R', 'L']) x[k] ||= {}; x[i.dataset.e] ||= {}; x[i.dataset.e][i.dataset.f] = v; dirty = true; emit('rx'); $$('.lrx input[data-f=sph]', labEl).forEach(q => q.placeholder = noRx() ? '−4.00' : '0.00'); }
-// drag a prescription number up or down to change it
-labEl.addEventListener('pointerdown', e => { const i = e.target.closest('input[data-f]'); if (!i || document.activeElement === i) return; e.preventDefault(); const st = +i.step, lim = i.dataset.f === 'ax' ? [0, 180] : i.dataset.f === 'sph' ? [-20, 12] : [-8, 0], y0 = e.clientY, x0 = e.clientX, v0 = i.value === '' ? (i.dataset.f === 'sph' && noRx() ? -4 : 0) : +i.value; let mv = false; i.setPointerCapture(e.pointerId);
-  const m = q => { const d = (y0 - q.clientY) + (q.clientX - x0); if (!mv && Math.abs(d) < 5) return; mv = true; const v = clamp(v0 + Math.round(d / 9) * st * (i.dataset.f === 'ax' ? 5 : 1), ...lim); if (+i.value !== v || i.value === '') { i.value = i.dataset.f === 'ax' ? v : v.toFixed(2); setRx(i, v); } }, u = () => { i.removeEventListener('pointermove', m); i.removeEventListener('pointerup', u); i.removeEventListener('pointercancel', u); if (!mv) { i.focus(); i.select(); } }; i.addEventListener('pointermove', m); i.addEventListener('pointerup', u); i.addEventListener('pointercancel', u); });
-labEl.addEventListener('click', e => { const c = e.target.closest('#lIdx [data-i]'); if (c) { O.ix = { R: +c.dataset.i, L: +c.dataset.i }; $$('[data-ix]', labEl).forEach(s => s.value = c.dataset.i); dirty = true; return; }
+labEl.addEventListener('change', e => { const s = e.target.closest('[data-ix]'); if (s) { O.ix[s.dataset.ix] = +s.value; dirty = true; } });
+function setRx(k, f, v) { const x = rx(); if (noRx() && v != null) for (const q of ['R', 'L']) x[q] ||= {}; (x[k] ||= {})[f] = v; dirty = true; emit('rx'); rxVals(); }
+const wheel = (b, key) => openWheel({ eye: b.dataset.e, focus: b.dataset.f, from: b, key, get: (k, f) => rx()[k]?.[f], set: setRx });
+labEl.addEventListener('keydown', e => { const b = e.target.closest?.('.rxv'); if (b && /^[0-9+\-]$/.test(e.key)) { e.preventDefault(); wheel(b, e.key); } });
+labEl.addEventListener('click', e => { const q = e.target.closest('.rxv'); if (q) return wheel(q); const c = e.target.closest('#lIdx [data-i]'); if (c) { O.ix = { R: +c.dataset.i, L: +c.dataset.i }; $$('[data-ix]', labEl).forEach(s => s.value = c.dataset.i); dirty = true; return; }
   const b = e.target.closest('.ltool [data-t]'); if (!b) return; const k = b.dataset.t;
   if (k === 'fr' || k === 'cmp' || k === 'light') { O[k] = !O[k]; if (k !== 'light') dirty = true; if (k === 'cmp') O.one = false; }
   if (k === 'cut') { O.cut = O.cut == null ? 0 : null; if (O.cut != null) { const q = T.sets[T.sets.length - 1].userData.res[O.eye], i = q.T.indexOf(q.max); O.cut = Math.round((Math.atan2(q.loc[i][1], q.loc[i][0]) * 180 / Math.PI + 360) % 360); } marker(); cutCard(); $('#lCut').hidden = O.cut == null; }
@@ -347,3 +347,20 @@ labEl.addEventListener('click', e => { const c = e.target.closest('#lIdx [data-i
 function calib() { let v = pxmm(); const close = dialog(`<h3>Match the screen to real size</h3><p class="muted">Hold a bank card on the screen and move the slider until the drawing has exactly the same width.</p><div style="overflow:hidden;padding:6px 0"><div id="cbC" style="height:0;border-radius:12px;background:linear-gradient(120deg,#343994,#952292 55%,#e31e8f);color:#fff;display:flex;align-items:end;padding:10px;font-weight:700">85.6 mm</div></div><input type="range" id="cbR" min="2.4" max="9" step="0.01" value="${v}" style="width:100%" aria-label="Size"><div class="row"><button class="btn" id="cbO">Save</button><button class="btn ghost" id="cbN">Cancel</button></div>`, el => { const c = el.querySelector('#cbC'), d = () => { c.style.width = v * 85.6 + 'px'; c.style.height = v * 53.98 + 'px'; }; d(); el.querySelector('#cbR').oninput = e => { v = +e.target.value; d(); }; el.querySelector('#cbN').onclick = () => close(); el.querySelector('#cbO').onclick = () => { try { localStorage.nikPxmm = v; } catch { } close(); O.one = true; tools(); }; }); }
 cv3.addEventListener('wheel', e => { if (step !== '3d') return; e.preventDefault(); O.one = false; O.zoom = clamp(O.zoom * Math.exp(-e.deltaY * .0012), .5, 4); tools(); }, { passive: false });
 const pin = new Map(); let pd0 = 0, z0 = 1; for (const n of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) cv3.addEventListener(n, e => { if (step !== '3d') return; if (n === 'pointerup' || n === 'pointercancel') pin.delete(e.pointerId); else if (n === 'pointerdown' || pin.has(e.pointerId)) pin.set(e.pointerId, [e.clientX, e.clientY]); if (pin.size === 2) { const [a, b] = [...pin.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (n === 'pointerdown') { pd0 = d; z0 = O.zoom; } else { O.one = false; O.zoom = clamp(z0 * d / pd0, .5, 4); } } });
+
+/* ---------- 6. picture and numbers for the order sheet ---------- */
+export async function snapshot(o, photo, w, h) {
+  const keep = { G, A: O.A, ix: O.ix, kind: O.kind, rx: state.rx, m: state.measurement };
+  try {
+    if ((!G || G.demo) && photo?.lm) { const i = await loadImage(photo.url), c = document.createElement('canvas'); c.width = photo.w; c.height = photo.h; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); const face = { ...photo, pR: { ...photo.pR }, pL: { ...photo.pL } }; G = { img: c, ...fromFace(c, face), face, eyes: { R: face.pR, L: face.pL }, how: 'on the face' }; derive(); G.color = rimColor(c, G); }
+    if (!G) defG();
+    if (o.frame.hbox) O.A = +o.frame.hbox; else if (state.measurement) O.A = state.measurement.A;
+    const i = Math.max(0, IDX.findIndex(q => q.n.toFixed(2) === o.lens.index)); O.ix = { R: i, L: i }; O.kind = { 'Half rim': 'half', Rimless: 'rimless' }[o.frame.type] || 'full';
+    state.rx = { R: { ...o.R }, L: { ...o.L }, pdR: o.R.pd, pdL: o.L.pd }; O.fo = { R: o.R.fit, L: o.L.fit };
+    init3(); const g = glasses(null, 3), r = g.userData.res, m = g.userData.m, sc = new THREE.Scene(); sc.environment = T.a.environment; const k = new THREE.DirectionalLight(0xffffff, .9); k.position.set(-60, 140, 120); sc.add(k, g); g.rotation.set(.34, -.42, 0);
+    const cam = new THREE.PerspectiveCamera(16, w / h, 1, 4000), e = g.userData.ext, need = Math.max((e[1] - e[0]) * 1.02 / 2 / Math.tan(8 * Math.PI / 180) / (w / h), 1); cam.position.set(0, 0, need + 60); cam.lookAt(0, -4, -20);
+    const pr = T.r.getPixelRatio(); T.r.setPixelRatio(1); T.r.setSize(w, h, false); T.r.setClearColor(0, 0); T.r.render(sc, cam); const img = document.createElement('canvas'); img.width = w; img.height = h; img.getContext('2d').drawImage(cv3, 0, 0); T.r.setPixelRatio(pr); T.w = T.h = 0; sc.remove(g); clear(g);
+    const eye = q => ({ pts: m[q], oc: q === 'R' ? m.ocR : m.ocL, max: r[q].max, tc: r[q].tc, g: r[q].g, over: r[q].over });
+    return { R: eye('R'), L: eye('L'), A: m.A, B: m.B, DBL: m.DBL, pdR: m.pdR, pdL: m.pdL, img, demo: !!G.demo, sized: !!(o.frame.hbox || keep.m || O.mA || keep.A !== 52) };
+  } finally { O.fo = null; G = keep.G; O.A = keep.A; O.ix = keep.ix; O.kind = keep.kind; state.rx = keep.rx; state.measurement = keep.m; dirty = true; }
+}

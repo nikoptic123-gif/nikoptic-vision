@@ -1,12 +1,15 @@
 // Order: prescription photo + voice + form, joined with the measurement and sent to Nikoptic.
 import { $, $$, state, camera, camError, videoToCanvas, fileToCanvas, esc, fmt, toast, on, emit, dialog, saveToCustomer, askCustomer, uid } from './core.js';
-import { scanFx } from './scanfx.js?v=11';
-import * as fa from './voice.js?v=11';
-import { parseSpeech, parsePrinted } from './rxparse.js?v=11';
-import { ORDER_API } from './config.js?v=11';
+import { scanFx } from './scanfx.js?v=12';
+import { openWheel, show as rxShow } from './wheel.js?v=12';
+import * as fa from './voice.js?v=12';
+import { parseSpeech, parsePrinted } from './rxparse.js?v=12';
+import { drawSheet, openSheet } from './sheet.js?v=12';
+import { usePhoto } from './studio.js?v=12';
+import { ORDER_API } from './config.js?v=12';
 
 const PROD = { 'EMAAR single vision': ['Version', 'Monopol', 'Multi', 'AI', 'VR'], 'RIVAL single vision': ['Power Remove', 'Remove'], 'EMAAR progressive': ['Fine', 'Better', 'Top', 'Max level', 'AI', 'VR', 'Office Pro'], 'RIVAL progressive': ['Normal', 'Grand', 'Pro'], 'RIVAL bifocal': ['S-28', 'Invisible'], 'EMAAR myopia control': ['Myotech 1', 'Myotech 2', 'Contrast', 'PRO', 'ZONES', 'PAL'] };
-const COAT = ['HC — Hard Coating', 'Natural Plus Carboniom', 'NANO — Anti-Reflective', 'LRC — Low Reflection', 'Anti-Glare Purple', 'NATURAL — Super Hydrophobic Plus', 'Night Vision', 'Dark Yellow'];
+const COAT = ['HC — Hard Coating', 'Natural Plus Carboniom', 'NANO — Anti-Reflective', 'LRC — Low Reflection', 'Anti-Glare Purple', 'NATURAL — Super Hydrophobic Plus', 'Night Vision', 'Dark Yellow', 'Gold Mirror', 'Fire Mirror', 'Silver Mirror', 'Blue Mirror'];
 const F = [['sph', 'SPH', .25], ['cyl', 'CYL', .25], ['ax', 'AX', 1], ['add', 'ADD', .25], ['pd', 'PD', .5], ['dia', 'DIA', 1], ['base', 'BASE', .5], ['fit', 'FIT', .5]];
 const root = $('#oForm'), stage = $('#oStage'), img = $('#oImg');
 let O = null, photo = null, view = { z: 1, x: 0, y: 0, rot: 0 }, rec = null, touched = {};
@@ -23,11 +26,10 @@ function pull() { // take what was already measured or typed elsewhere
     set(O.frame, 'hbox', r(m.A)); set(O.frame, 'vbox', r(m.B)); set(O.frame, 'dbl', r(m.DBL)); set(O.frame, 'ed', r(m.ED)); }
 }
 function push() { state.rx ||= { R: {}, L: {} }; for (const k of ['R', 'L']) for (const f of ['sph', 'cyl', 'ax', 'add', 'pd']) { if (f === 'pd') state.rx['pd' + k] = O[k].pd ?? null; else state.rx[k][f] = O[k][f] ?? null; } emit('rx'); }
-const sg = v => v == null || v === '' ? '' : (v > 0 ? '+' : '') + (+v).toFixed(2);
 
 /* ---------- form ---------- */
 function render() {
-  const cell = (k, [f, , st]) => { const v = O[k][f]; return `<td><input inputmode="decimal" data-e="${k}" data-f="${f}" class="${touched[k + f] || ''}" value="${v == null ? '' : ['sph', 'cyl', 'add'].includes(f) ? sg(v) : v}" aria-label="${k} ${f}"></td>`; };
+  const cell = (k, [f, , st]) => { const v = O[k][f]; return `<td><button type="button" class="rxv ${touched[k + f] || ''}" data-e="${k}" data-f="${f}" aria-label="${k} ${f}">${rxShow(f, v)}</button></td>`; };
   const fr = [['hbox', 'H BOX'], ['vbox', 'V BOX'], ['dbl', 'DBL'], ['ed', 'ED']];
   root.innerHTML = `<div class="otools"><button class="btn" id="oMic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/></svg><span>Say the prescription</span></button><div class="seg" id="oLang"><button data-l="fa-IR" class="${lang === 'fa-IR' ? 'on' : ''}">فارسی</button><button data-l="en-US" class="${lang === 'en-US' ? 'on' : ''}">EN</button></div></div>
   <div id="oHeard" class="heard" hidden></div>
@@ -39,19 +41,26 @@ function render() {
     <label class="fld">Colour<select data-le="photo">${['Clear', 'Blue Control', 'Photochromic', 'Polarized', 'Tinted'].map(i => `<option ${O.lens.photo === i ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
     <label class="fld">Coating<select data-le="coating">${COAT.map(i => `<option ${O.lens.coating === i ? 'selected' : ''}>${i}</option>`).join('')}</select></label></div>
   <label class="fld">Notes<input type="text" id="oNote" value="${esc(O.note)}"></label>
+  <div class="ophoto">${state.photo ? `<img src="${state.photo.url}" alt="Customer photo"><span><b>Customer photo</b>Used on the order sheet, also in 3D.</span>` : '<span><b>Customer photo</b>Needed for the order sheet: the photo and its 3D view.</span>'}<div class="row"><button class="btn ghost" id="oFace">${state.photo ? 'Retake' : 'Take photo'}</button><label class="btn ghost file">Upload<input type="file" id="oFaceF" accept="image/*"></label></div></div>
   <label class="chk"><input type="checkbox" id="oOk" ${O.ok ? 'checked' : ''}> I compared these numbers with the original prescription.</label>
-  <div class="row"><button class="btn" id="oSend">Send order to Nikoptic</button><button class="btn ghost" id="oSave">Save to customer</button><button class="btn ghost" id="oPrint">Print / PDF</button><button class="btn ghost" id="oClear">Clear</button></div>`;
+  <div class="row"><button class="btn" id="oSend">Send order to Nikoptic</button><button class="btn ghost" id="oSave">Save to customer</button><button class="btn ghost" id="oPrint">Order sheet</button><button class="btn ghost" id="oClear">Clear</button></div>`;
   warn();
 }
 root.addEventListener('input', e => { const i = e.target, d = i.dataset, num = () => { const s = i.value.replace(/[۰-۹]/g, c => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٫,/]/g, '.').replace(/[−–]/g, '-').trim(); const v = parseFloat(s); return isNaN(v) ? null : v; };
-  if (d.f) { O[d.e][d.f] = num(); delete O[d.e]['_' + d.f]; delete touched[d.e + d.f]; i.className = ''; unok(); push(); warn(); } else if (d.fr) O.frame[d.fr] = d.fr === 'type' ? i.value : num(); else if (d.le) O.lens[d.le] = i.value; else if (i.id === 'oNote') O.note = i.value; });
-root.addEventListener('focusout', e => { const d = e.target.dataset; if (d?.f && ['sph', 'cyl', 'add'].includes(d.f)) { let v = O[d.e][d.f]; if (v != null && Math.abs(v) >= 25 && v % 25 === 0) { v /= 100; O[d.e][d.f] = v; push(); warn(); } e.target.value = sg(v); } });
-root.addEventListener('change', e => { if (e.target.id === 'oOk') O.ok = e.target.checked; });
-root.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.l) { lang = b.dataset.l; try { localStorage.setItem('nik.vlang', lang); } catch { } stopVoice(); render(); } ({ oMic: voice, oSend: send, oSave: save, oPrint: print, oClear: () => { O = blank(); touched = {}; state.rx = null; setPhoto(null); render(); } })[b.id]?.(); });
+  if (d.fr) O.frame[d.fr] = d.fr === 'type' ? i.value : num(); else if (d.le) O.lens[d.le] = i.value; else if (i.id === 'oNote') O.note = i.value; });
+function setVal(k, f, v) { O[k][f] = v; delete O[k]['_' + f]; delete touched[k + f]; const b = $(`.rxv[data-e=${k}][data-f=${f}]`, root); if (b) { b.textContent = rxShow(f, v); b.classList.remove('new'); } unok(); push(); warn(); }
+const wheel = (b, key) => { const f = b.dataset.f, rx = ['sph', 'cyl', 'ax', 'add']; openWheel({ cols: rx.includes(f) ? rx : [f], eye: b.dataset.e, focus: f, from: b, key, get: (k, q) => O[k][q], set: setVal }); };
+root.addEventListener('keydown', e => { const b = e.target.closest?.('.rxv'); if (b && /^[0-9+\-]$/.test(e.key)) { e.preventDefault(); wheel(b, e.key); } });
+root.addEventListener('change', async e => { if (e.target.id === 'oOk') O.ok = e.target.checked; if (e.target.id === 'oFaceF') { const f = e.target.files[0]; e.target.value = ''; if (f) facePhoto(await fileToCanvas(f)); } });
+on('photo', () => { if ($('#v-order').classList.contains('on')) render(); });
+async function facePhoto(c) { if (!await usePhoto(c, stage)) return toast('No face was found in that photo.'); emit('photo', state.photo); }
+async function faceSnap() { const v = document.createElement('video'); v.muted = true; v.playsInline = true; try { await camera.attach(v); } catch (e) { return toast(camError(e)); }
+  const close = dialog(`<h3>Customer photo</h3><div id="ofB" style="aspect-ratio:4/3;background:#000;border-radius:12px;overflow:hidden"></div><p class="muted">Customer wears the frame and looks straight at the camera.</p><div class="row"><button class="btn" id="ofG">Capture</button><button class="btn ghost" id="ofN">Cancel</button></div>`, el => { v.style.cssText = 'width:100%;height:100%;object-fit:cover;transform:scaleX(-1)'; el.querySelector('#ofB').append(v); el.querySelector('#ofN').onclick = () => { close(); camera.stop(); }; el.querySelector('#ofG').onclick = () => { const c = videoToCanvas(v, 1600); close(); camera.stop(); facePhoto(c); }; }); }
+root.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f) return wheel(b); if (b.dataset.l) { lang = b.dataset.l; try { localStorage.setItem('nik.vlang', lang); } catch { } stopVoice(); render(); } ({ oMic: voice, oSend: send, oSave: save, oPrint: sheet, oFace: faceSnap, oClear: () => { O = blank(); touched = {}; state.rx = null; setPhoto(null); render(); } })[b.id]?.(); });
 function unok() { O.ok = false; const c = $('#oOk'); if (c) c.checked = false; }
-function problems() { const w = []; for (const k of ['R', 'L']) { const e = O[k], n = k === 'R' ? 'Right' : 'Left'; if (e.sph == null) w.push(`${n}: SPH is empty.`); if (e.cyl && !e.ax) w.push(`${n}: CYL needs an axis.`); if (e.ax != null && (e.ax < 1 || e.ax > 180)) w.push(`${n}: axis must be 1–180.`); for (const f of ['sph', 'cyl', 'add']) if (e[f] != null && Math.abs(e[f] * 4 - Math.round(e[f] * 4)) > .001) w.push(`${n}: ${f.toUpperCase()} is not a 0.25 step.`); if (e.sph != null && Math.abs(e.sph) > 20 || e.cyl != null && Math.abs(e.cyl) > 8) w.push(`${n}: very high power, please check.`); if (e.pd == null) w.push(`${n}: PD is empty.`); else if (e.pd < 22 || e.pd > 40) w.push(`${n}: mono PD ${e.pd} looks wrong.`); }
+function problems(hard) { const w = [], soft = t => hard || w.push(t); for (const k of ['R', 'L']) { const e = O[k], n = k === 'R' ? 'Right' : 'Left'; if (e.sph == null) w.push(`${n}: SPH is empty.`); if (e.cyl && !e.ax) w.push(`${n}: CYL needs an axis.`); if (e.ax != null && (e.ax < 1 || e.ax > 180)) w.push(`${n}: axis must be 1–180.`); for (const f of ['sph', 'cyl', 'add']) if (e[f] != null && Math.abs(e[f] * 4 - Math.round(e[f] * 4)) > .001) w.push(`${n}: ${f.toUpperCase()} is not a 0.25 step.`); if (e.sph != null && Math.abs(e.sph) > 20 || e.cyl != null && Math.abs(e.cyl) > 8) soft(`${n}: very high power, please check.`); if (e.pd == null) w.push(`${n}: PD is empty.`); else if (e.pd < 22 || e.pd > 40) w.push(`${n}: mono PD ${e.pd} looks wrong.`); }
   if (/progressive|bifocal/.test(O.lens.design)) for (const k of ['R', 'L']) { if (!O[k].add) w.push(`${k}: ADD is needed for this design.`); if (!O[k].fit) w.push(`${k}: fitting height is needed for this design.`); }
-  if (O.R.sph && O.L.sph && O.R.sph * O.L.sph < 0) w.push('One eye is plus and the other minus. Please check the signs.'); return w; }
+  if (O.R.sph && O.L.sph && O.R.sph * O.L.sph < 0) soft('One eye is plus and the other minus. Please check the signs.'); return w; }
 function warn() { const e = $('#oWarn'), w = problems(); if (e) e.innerHTML = Object.keys(O.R).length + Object.keys(O.L).length && w.length ? `<ul class="owarn">${w.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''; }
 function apply(r, src) { let n = 0; for (const k of ['R', 'L']) for (const f of ['sph', 'cyl', 'ax', 'add', 'pd', 'fit']) if (r[k][f] != null) { O[k][f] = r[k][f]; delete O[k]['_' + f]; touched[k + f] = 'new'; n++; }
   if (r.pd) { for (const k of ['R', 'L']) { O[k].pd = r.pd / 2; delete O[k]._pd; touched[k + 'pd'] = 'new'; } n++; } if (n) { const q = $(".onote", root); unok(); push(); render(); if (q) root.prepend(q); } else if (src) toast(src); return n; }
@@ -114,15 +123,14 @@ function note(c, t) { root.querySelector('.onote')?.remove(); const e = document
 /* ---------- save, print, send ---------- */
 const clean = o => Object.fromEntries(Object.entries(o).filter(([k, v]) => k[0] !== '_' && v != null && v !== ''));
 function build() { const [g, d] = O.lens.design.split('|'); return { id: O.id, created: O.created ||= new Date().toISOString(), status: O.status || 'draft', customer: { name: state.customer?.name || '', phone: state.customer?.phone || '' }, R: clean(O.R), L: clean(O.L), frame: { type: 'Full rim', ...clean(O.frame) }, lens: { brand: g.split(' ')[0], family: g, design: d, index: O.lens.index, colour: O.lens.photo, coating: O.lens.coating }, note: O.note }; }
-async function save(quiet) { const o = build(); if (!await saveToCustomer({ rx: { R: o.R, L: o.L }, rxPhoto: photo, order: o })) return false; if (quiet !== true) toast('Saved to ' + state.customer.name); return o; }
-async function send() { const w = problems(); if (w.length) return toast(w[0]); if (!O.ok) return toast('First confirm that you compared the numbers with the prescription.'); if (!state.customer && !await keep(askCustomer)) return;
-  O.status = 'ready'; let o = await save(true); if (!o) return; if (!ORDER_API) return dialog(`<h3>Order saved</h3><p>The order is saved for ${esc(state.customer.name)} and marked <b>ready to send</b>.</p><p class="muted">The connection to nikoptic.com is not set up yet. Until then, print it or save it as PDF for the Rx team.</p><div class="row"><button class="btn" id="x1">Print / PDF</button><button class="btn ghost" id="x2">Close</button></div>`, (el, c) => { el.querySelector('#x1').onclick = () => { c(); print(); }; el.querySelector('#x2').onclick = c; });
-  try { const r = await fetch(ORDER_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...o, photo }) }); if (!r.ok) throw new Error(r.status); O.status = 'sent'; await save(true); toast('Order sent to Nikoptic'); } catch (e) { toast('Not sent. The order is saved, please try again.'); } }
+async function save(quiet) { const o = build(), old = state.customer?.sessions?.flatMap(q => q.orders || []).find(q => q.id === o.id); if (old?.sheet) o.sheet = old.sheet; if (!await saveToCustomer({ rx: { R: o.R, L: o.L }, rxPhoto: photo, order: o })) return false; if (quiet !== true) toast('Saved to ' + state.customer.name); return o; }
+async function send() { const w = problems(true); if (w.length) return toast(w[0]); if (!O.ok) return toast('First confirm that you compared the numbers with the prescription.'); if (!state.customer && !await keep(askCustomer)) return;
+  O.status = 'ready'; if (!await save(true)) return; let t = 'Order saved';
+  if (ORDER_API) try { const r = await fetch(ORDER_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...build(), photo }) }); if (!r.ok) throw new Error(r.status); O.status = 'sent'; await save(true); t = 'Order sent to Nikoptic'; } catch (e) { toast('Not sent. The order is saved, please try again.'); }
+  await sheet(null, t); }
 async function keep(fn) { const k = O, p = photo, t = touched, m = state.measurement, x = state.rx, ph = state.photo, c = await fn(); if (c) { O = k; touched = t; state.measurement = m; state.rx = x; state.photo = ph; setPhoto(p); render(); } return c; }
-function print() { const o = build(), v = (k, f) => { const q = o[k][f]; return q == null ? '–' : ['sph', 'cyl', 'add'].includes(f) ? sg(q) : q; };
-  $('#reportBody').innerHTML = `<div class="rep-head"><div><h2>Lens order</h2><div class="muted">${esc(o.customer.name || 'Walk-in customer')}${o.customer.phone ? ' · ' + esc(o.customer.phone) : ''}</div></div><div style="text-align:right"><img src="img/emaar.svg" alt="EMAAR" style="height:34px;width:auto;display:block;margin-left:auto"><div class="muted">${new Date(o.created).toLocaleDateString()} · ${o.id.slice(-6).toUpperCase()}</div></div></div>
-    <table class="rt" style="margin-top:18px"><thead><tr><th></th>${F.map(f => `<th>${f[1]}</th>`).join('')}</tr></thead><tbody>${['R', 'L'].map(k => `<tr><td><b>${k}</b></td>${F.map(f => `<td>${v(k, f[0])}</td>`).join('')}</tr>`).join('')}</tbody></table>
-    <table class="rt" style="margin-top:14px"><thead><tr><th>H BOX</th><th>V BOX</th><th>DBL</th><th>ED</th><th>Frame</th></tr></thead><tbody><tr>${['hbox', 'vbox', 'dbl', 'ed'].map(f => `<td>${o.frame[f] ?? '–'}</td>`).join('')}<td>${esc(o.frame.type)}</td></tr></tbody></table>
-    <div class="kv" style="margin-top:16px;font-size:15px"><span>Design</span><b>${esc(o.lens.family)} · ${esc(o.lens.design)}</b><span>Index</span><b>${o.lens.index}</b><span>Colour</span><b>${esc(o.lens.colour)}</b><span>Coating</span><b>${esc(o.lens.coating)}</b>${o.note ? `<span>Notes</span><b>${esc(o.note)}</b>` : ''}</div>
-    ${photo ? `<img src="${photo}" alt="Original prescription" style="max-width:100%;max-height:420px;display:block;margin:18px auto 0;border-radius:10px">` : ''}<div class="row noprint"><button class="btn" id="pP">Print / PDF</button><button class="btn ghost" id="pC">Close</button></div>`;
-  $('#report').hidden = false; $('#pP').onclick = () => window.print(); $('#pC').onclick = () => $('#report').hidden = true; }
+let busy = false;
+async function sheet(_, title) { // the A4 page that goes out with every order
+  if (busy) return; const h = problems(true); if (!title && h.length) return toast(h[0]); busy = true; const b = $('#oPrint'); if (b) { b.disabled = true; b.textContent = 'Preparing…'; }
+  try { const o = build(), r = await drawSheet(o, state.photo), jpg = r.cv.toDataURL('image/jpeg', .9); if (title && state.customer) await saveToCustomer({ order: { ...o, sheet: jpg } }); openSheet(jpg, o, title || 'Order sheet'); if (!r.photo) toast('Add a customer photo to fill the picture side of the sheet.'); }
+  catch (e) { console.error(e); toast('The order sheet could not be prepared. Please try again.'); } finally { busy = false; const q = $('#oPrint'); if (q) { q.disabled = false; q.textContent = 'Order sheet'; } } }

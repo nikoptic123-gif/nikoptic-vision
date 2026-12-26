@@ -1,8 +1,8 @@
 // Lens Studio: coatings & tints on the customer's face, 3D lens thickness, vision simulator.
 import * as THREE from 'three';
-import { makeLens, makeShadow, placeShadow, Turn } from '../lib/lens3d.js?v=11';
-import { contour, bbox, fitLenses } from './lensfit.js?v=11';
-import { scanFx } from './scanfx.js?v=11';
+import { makeLens, makeShadow, placeShadow, Turn } from '../lib/lens3d.js?v=12';
+import { contour, bbox, fitLenses } from './lensfit.js?v=12';
+import { scanFx } from './scanfx.js?v=12';
 import { $, $$, state, camera, camError, detectStill, irisInfo, videoToCanvas, fileToCanvas, loadImage, sizeCanvas, clamp, fmt, esc, toast, on, dialog } from './core.js';
 
 let tab = 'face', active = false, raf = 0;
@@ -39,8 +39,14 @@ const TINTS = [
   { n: 'Grey', c: [70, 72, 78] }, { n: 'Brown', c: [120, 78, 40] }, { n: 'G-15', c: [62, 86, 60] }, { n: 'Blue', c: [40, 80, 150] },
   { n: 'Rose', c: [205, 95, 120] }, { n: 'Yellow', c: [235, 190, 40] }, { n: 'Purple', c: [110, 70, 150] }, { n: 'Orange', c: [230, 120, 40] }
 ];
-const MIRRORS = [{ n: 'Blue', c: [40, 120, 255] }, { n: 'Silver', c: [200, 210, 220] }, { n: 'Gold', c: [235, 170, 40] }, { n: 'Red', c: [235, 60, 50] }, { n: 'Green', c: [40, 200, 120] }];
-const F = { edit: false, prod: 'ar', tint: 0, grad: true, dens: 70, mirror: 0, uv: 0, auto: true, split: .5, ph: 0 };
+// the four Nikoptic mirrors: gold and fire on a brown base, silver and blue on a grey base (colours sampled from the real lenses)
+const MIRRORS = [
+  { n: 'Gold Mirror', base: [92, 54, 24], bn: 'Brown base', g: ['#8fe07f', '#f4e52a', '#ffd60a', '#f7a70c'] },
+  { n: 'Fire Mirror', base: [92, 54, 24], bn: 'Brown base', g: ['#ffb52e', '#ff6a12', '#f53a0c', '#b3140a'] },
+  { n: 'Silver Mirror', base: [58, 60, 66], bn: 'Grey base', g: ['#f1efe8', '#d5d2c8', '#e4e2da', '#b4b2ac'] },
+  { n: 'Blue Mirror', base: [58, 60, 66], bn: 'Grey base', g: ['#6a1fe0', '#3b4df2', '#1273f0', '#2a9bff'] }];
+const mirGrad = m => `radial-gradient(circle at 32% 24%,#fff9,transparent 26%),linear-gradient(180deg,transparent 52%,#0003 56%,transparent 74%),linear-gradient(118deg,${m.g[0]},${m.g[1]} 32%,${m.g[2]} 66%,${m.g[3]})`;
+const F = { edit: false, prod: 'ar', tint: 0, grad: true, dens: 70, mirror: 0, mdens: 80, uv: 0, auto: true, split: .5, ph: 0 };
 let face = null;   // { img, crop:{x,y,w,h}, R, L }
 
 on('photo', p => { face = null; if (active && tab === 'face') faceTab(); });
@@ -59,6 +65,8 @@ function boxesFrom(lm, w, h) {
   const ir = irisInfo(lm, w, h), k = (ir.R.d + ir.L.d) / 2 / 11.7, mid = (ir.R.c.x + ir.L.c.x) / 2, A = 50 * k, B = 38 * k, D = 18 * k;
   return { R: { r: mid - D / 2, l: mid - D / 2 - A, t: ir.R.c.y - .45 * B, b: ir.R.c.y + .55 * B }, L: { l: mid + D / 2, r: mid + D / 2 + A, t: ir.L.c.y - .45 * B, b: ir.L.c.y + .55 * B }, pR: ir.R.c, pL: ir.L.c };
 }
+/** Use a picture as the customer's photo everywhere (Lens Studio, Frame 3D, order sheet). */
+export async function usePhoto(canvas, box) { const r = await scanFx(box, canvas, async fx => { const q = await detectStill(canvas).catch(() => null); fx.points(q?.lm); await fx.beat(); return q; }, { title: 'Scanning the face…' }); if (!r) return null; face = null; return state.photo = { url: canvas.toDataURL('image/jpeg', .9), w: canvas.width, h: canvas.height, lm: r.lm, ...boxesFrom(r.lm, canvas.width, canvas.height) }; }
 async function photoFrom(canvas) {
   const r = await scanFx($('#sStage'), canvas, async fx => { const q = await detectStill(canvas).catch(() => null); fx.points(q?.lm); await fx.beat(); return q; }, { title: 'Scanning the face…' });
   if (!r) { toast('No face found in that photo'); return; }
@@ -85,7 +93,8 @@ function facePanel() {
   if (F.prod === 'photo') extra = `<h4>Colour</h4><div class="swatches">${TINTS.slice(0, 3).map((t, i) => `<button class="sw ${i === F.tint ? 'on' : ''}" data-tint="${i}" title="${t.n}" style="background:rgb(${t.c})"></button>`).join('')}</div>
     <h4>Sunlight (UV) <span id="fUvV">${Math.round(F.uv)}%</span></h4><input type="range" id="fUv" min="0" max="100" value="${F.uv}">
     <div class="row"><button class="btn ghost" id="fAuto">${F.auto ? 'Pause' : 'Play'} indoor ↔ outdoor</button></div>`;
-  if (F.prod === 'mirror') extra = `<h4>Mirror colour</h4><div class="swatches">${MIRRORS.map((t, i) => `<button class="sw ${i === F.mirror ? 'on' : ''}" data-mir="${i}" title="${t.n}" style="background:rgb(${t.c})"></button>`).join('')}</div>`;
+  if (F.prod === 'mirror') extra = `<h4>Mirror colour</h4><div class="mirs">${MIRRORS.map((t, i) => `<button class="${i === F.mirror ? 'on' : ''}" data-mir="${i}" aria-pressed="${i === F.mirror}"><i style="background:${mirGrad(t)}"></i><b>${t.n}</b><small>${t.bn}</small></button>`).join('')}</div>
+    <h4>Base darkness <span id="fMdV">${F.mdens}%</span></h4><input type="range" id="fMd" min="25" max="90" step="5" value="${F.mdens}"><p class="muted small" style="margin:4px 0 0">The darker the base, the stronger the mirror.</p>`;
   const notes = {
     ar: 'Without AR a lens reflects up to 8% of light: customers see glare and others cannot see your eyes. AR makes the lens nearly invisible, sharpens night vision and looks better in photos.',
     blue: 'Digital screens and LED lights emit high-energy blue-violet light. Blue Protect reflects part of it away from the eye, for more comfortable screen time.',
@@ -111,6 +120,7 @@ function facePanel() {
     else if (b.id === 'fRefit') { face.lens = fitLenses(face.img, state.photo); toast('Frame outline detected again'); }
   };
   $('#fDens') && ($('#fDens').oninput = e => { F.dens = +e.target.value; e.target.previousElementSibling.textContent = `Density ${F.dens}%`; });
+  $('#fMd') && ($('#fMd').oninput = e => { F.mdens = +e.target.value; $('#fMdV').textContent = F.mdens + '%'; });
   $('#fUv') && ($('#fUv').oninput = e => { F.uv = +e.target.value; F.auto = false; $('#fUvV').textContent = F.uv + '%'; const a = $('#fAuto'); a && (a.textContent = 'Play indoor ↔ outdoor'); });
   const pp = PRODUCTS.find(x => x.id === F.prod);
   labels.innerHTML = tag(25, 16, esc(pp.before)) + tag(75, 16, esc(pp.after));
@@ -169,14 +179,17 @@ function lensFx(g, p, fx) {
     g.fillStyle = gr; g.fillRect(b.l, b.t, w, h);
   }
   if (fx.mirror) {   // reflective coating: coloured sky reflection over a dark lens, eyes still faintly visible
-    const m = fx.mirror;
-    g.globalCompositeOperation = 'screen';
-    const gr = g.createLinearGradient(b.l, b.t, b.l + w * .3, b.b);
-    gr.addColorStop(0, rgba(mix(m, .35), .72)); gr.addColorStop(.42, rgba(m, .5)); gr.addColorStop(.58, rgba(m.map(v => v * .55), .38)); gr.addColorStop(1, rgba(m, .52));
-    g.fillStyle = gr; g.fillRect(b.l, b.t, w, h);
+    const m = fx.mirror, k = fx.k;   // k: how dark the base is, 0–1
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = .16 + .72 * k;
+    const gr = g.createLinearGradient(b.l, b.t, b.l + w * .85, b.b);
+    m.g.forEach((c, i) => gr.addColorStop([0, .32, .66, 1][i], c)); g.fillStyle = gr; g.fillRect(b.l, b.t, w, h);
+    // what the mirror sees: bright sky, a soft horizon, ground
+    g.globalCompositeOperation = 'multiply'; g.globalAlpha = .75;
+    const hz = g.createLinearGradient(b.l, b.t, b.l + w * .12, b.b); hz.addColorStop(0, '#ffffff'); hz.addColorStop(.5, '#f2f2f2'); hz.addColorStop(.6, '#8f8b8b'); hz.addColorStop(.78, '#b9b5b3'); hz.addColorStop(1, '#dedbd8'); g.fillStyle = hz; g.fillRect(b.l, b.t, w, h);
+    g.globalCompositeOperation = 'screen'; g.globalAlpha = .35 + .5 * k;
     const sh = g.createLinearGradient(b.l, b.t, b.r, b.b);
-    sh.addColorStop(.18, 'rgba(255,255,255,0)'); sh.addColorStop(.3, 'rgba(255,255,255,.22)'); sh.addColorStop(.42, 'rgba(255,255,255,0)');
-    g.fillStyle = sh; g.fillRect(b.l, b.t, w, h);
+    sh.addColorStop(.14, 'rgba(255,255,255,0)'); sh.addColorStop(.26, 'rgba(255,255,255,.42)'); sh.addColorStop(.31, 'rgba(255,255,255,.30)'); sh.addColorStop(.36, 'rgba(255,255,255,0)');
+    g.fillStyle = sh; g.fillRect(b.l, b.t, w, h); g.globalAlpha = 1;
   }
   g.globalCompositeOperation = 'screen';
   if (fx.refl) {   // broad, soft sky/window reflection of an uncoated lens
@@ -218,7 +231,7 @@ function fxFor(side, t) {
   if (pr === 'photo') { if (F.auto) F.uv = (Math.sin(t / 2200 - Math.PI / 2) * .5 + .5) * 100; return side ? { tint: T, a: F.uv / 100 * .82 } : { refl: .35 }; }
   if (pr === 'pol') return side ? { tint: [58, 60, 66], a: .72 } : { tint: [58, 60, 66], a: .62, refl: 1 };
   if (pr === 'tint') return side ? { tint: T, a: F.dens / 100, grad: F.grad } : { refl: .35 };
-  if (pr === 'mirror') return side ? { tint: [52, 54, 60], a: .78, mirror: MIRRORS[F.mirror].c } : { tint: [58, 60, 66], a: .7, refl: .5 };
+  if (pr === 'mirror') { const m = MIRRORS[F.mirror], a = F.mdens / 100; return side ? { tint: m.base, a: Math.min(.95, a + .05), mirror: m, k: a } : { tint: m.base, a, refl: .5 }; }
 }
 function drawFace(t) {
   if (!face) return;
