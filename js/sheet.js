@@ -1,8 +1,8 @@
 // Order sheet: one A4 page in the brand's own colours, drawn once so that screen, print and PDF are identical.
 import { $, state, esc, toast, loadImage, download } from './core.js';
-import { face3d } from './face3d.js?v=13';
-import { snapshot } from './frame3d.js?v=13';
-import { show } from './wheel.js?v=13';
+import { face3d } from './face3d.js?v=14';
+import { snapshot } from './frame3d.js?v=14';
+import { show } from './wheel.js?v=14';
 
 const BR = { EMAAR: { logo: 'img/emaar-w.png', a: '#b31d23' }, RIVAL: { logo: 'img/rival.png', a: '#ea6a10' } };
 const W = 210, H = 297, PX = 1860, U = PX / W, INK = '#17161d', MUT = '#74727d', HAIR = '#e2e1e6', FONT = 'Manrope,Vazirmatn,Tahoma,sans-serif';
@@ -23,11 +23,11 @@ export async function drawSheet(o, photo) {
   T(`${o.lens.brand} ${o.lens.design}`, R, 47, 4.6, 600, b.a, 'right', 60); T(kind(o), R, 54, 3.8, 500, MUT, 'right');
   // the photo, and the same face as a 3D mesh
   let s = null, has = false; try { s = await snapshot(o, photo, 1300, 560); } catch (e) { console.error(e); }
-  const pw = 64, ph = 70, y1 = 64, y2 = y1 + ph + 4, panel = (y, t) => { RR(L, y, pw, ph, 2); g.fillStyle = '#f5f5f7'; g.fill(); if (t) T(t, L + pw / 2, y + ph / 2, 3.5, 500, MUT, 'center'); };
+  const pw = 64, ph = 70, y1 = 64, y2 = y1 + ph + 4, panel = (y, t, c = '#f5f5f7') => { RR(L, y, pw, ph, 2); g.fillStyle = c; g.fill(); if (t) T(t, L + pw / 2, y + ph / 2, 3.5, 500, MUT, 'center'); };
   if (photo?.url && photo.lm) { has = true;
     const im = await loadImage(photo.url), q = i => [photo.lm[i].x * photo.w, photo.lm[i].y * photo.h], a = q(10), c = q(152), fh = Math.hypot(a[0] - c[0], a[1] - c[1]), roll = Math.atan2(q(454)[1] - q(234)[1], q(454)[0] - q(234)[0]), k = ph / (fh * 1.72);
     g.save(); panel(y1); g.clip(); g.translate(L + pw / 2, y1 + ph * .5); g.rotate(-roll); g.scale(k, k); g.translate(-(a[0] + c[0]) / 2, -(a[1] + c[1]) / 2 + fh * .1); g.drawImage(im, 0, 0, photo.w, photo.h); g.restore();
-    let m = null; try { m = await face3d(photo, Math.round(pw * U * 1.5), Math.round(ph * U * 1.5), { glasses: s?.glasses, accent: b.a }); } catch (e) { console.error(e); } panel(y2, m ? '' : 'No 3D view'); if (m) { g.imageSmoothingQuality = 'high'; g.drawImage(m, L, y2, pw, ph); }
+    let m = null; try { m = await face3d(photo, Math.round(pw * U * 1.5), Math.round(ph * U * 1.5), {}); } catch (e) { console.error(e); } if (m) { g.save(); panel(y2, '', '#000'); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(m, L, y2, pw, ph); g.restore(); } else panel(y2, 'No 3D view');
   } else { panel(y1, 'No customer photo'); panel(y2, 'No 3D view'); }
   // numbers
   const x = 92, lab = (t, X, y, al = 'left') => T(t, X, y, 3.1, 500, MUT, al); let y = y1 + 2.6;
