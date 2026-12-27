@@ -267,3 +267,5 @@ html,body,button,input,select,textarea{font-family:Manrope,"Segoe UI",system-ui,
 
 .scard{overflow:hidden}.srf{display:block;margin:-16px -16px 2px;padding:0;border:0;background:#080709;height:236px;cursor:zoom-in}.srf video{display:block;width:100%;height:100%;object-fit:contain}.srf:focus-visible{outline:3px solid var(--k);outline-offset:-3px}
 .srfd{border:0;padding:18px 18px 20px;border-radius:20px;background:#080709;color:#fff;text-align:center;max-width:none}.srfd::backdrop{background:#000c}.srfd video{display:block;width:min(560px,86vw,66vh);height:auto;aspect-ratio:1}.srfd p{margin:6px 0 14px}.srfd small{display:block;opacity:.7;font-weight:700;font-size:13px}.srfd b{font-size:22px}.srfd .btn{background:#fff;color:#1d1640}
+#fPhoto{touch-action:none}.fhelp{margin:10px 0 12px}.fedit{display:flex;flex-wrap:wrap;gap:6px}.fedit .chip{min-height:44px;padding:0 12px}.fedit .chip:disabled{opacity:.4}
+#fEv button{font-weight:700;color:var(--navy)}#fEv button.on{color:#fff}
