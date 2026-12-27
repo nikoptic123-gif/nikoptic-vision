@@ -220,7 +220,7 @@ html,body,button,input,select,textarea{font-family:Manrope,"Segoe UI",system-ui,
 #fLab.noui .lrx,#fLab.noui .lnum,#fLab.noui .lidx,#fLab.noui .lcut{display:none}#fLab.noui .ltool button:not([data-t=ui]):not([data-t=fr]):not([data-t=shot]){display:none}
 #v-frame.labv:fullscreen .panel{display:none}#v-frame.labv:fullscreen .split{grid-template-columns:1fr}
 @media(max-width:1200px){.ltool button:not(.on) span{display:none}}
-@media(max-width:700px){#v-frame.labv .stage{height:calc(100dvh - 190px);min-height:540px;max-height:none;aspect-ratio:auto}
+@media(max-width:700px){#v-frame.labv .stage{height:calc(100dvh - 188px);min-height:350px;max-height:none;aspect-ratio:auto}
  .lrx{grid-template-columns:1fr}.lrx>div{padding:4px 10px;grid-template-columns:44px repeat(4,minmax(0,1fr))}.lrx>div+div{border-left:0;border-top:1px solid #e3dfee}.lrx .rxv,.lrx select{font-size:17px;min-height:30px;padding:1px 0}.lrx>div+div label span{display:none}.lrx b i{font-size:10px}
  .ltool{justify-content:flex-start;padding:6px 8px}.ltool button.on span{display:none}.ltool button{min-width:42px;justify-content:center}
  .lnum{padding:0 12px 8px;gap:6px}.lnum>div{gap:8px;flex-wrap:wrap}.lnum b{font-size:22px}.lnum b.s{font-size:14px}.lnum em{width:100%;padding:0}.lnum span{font-size:10.5px}.lnum>div:last-child em{text-align:right}
@@ -269,3 +269,4 @@ html,body,button,input,select,textarea{font-family:Manrope,"Segoe UI",system-ui,
 .srfd{border:0;padding:18px 18px 20px;border-radius:20px;background:#080709;color:#fff;text-align:center;max-width:none}.srfd::backdrop{background:#000c}.srfd video{display:block;width:min(560px,86vw,66vh);height:auto;aspect-ratio:1}.srfd p{margin:6px 0 14px}.srfd small{display:block;opacity:.7;font-weight:700;font-size:13px}.srfd b{font-size:22px}.srfd .btn{background:#fff;color:#1d1640}
 #fPhoto{touch-action:none}.fhelp{margin:10px 0 12px}.fedit{display:flex;flex-wrap:wrap;gap:6px}.fedit .chip{min-height:44px;padding:0 12px}.fedit .chip:disabled{opacity:.4}
 #fEv button{font-weight:700;color:var(--navy)}#fEv button.on{color:#fff}
+@media(max-width:700px) and (max-height:660px){#v-frame.labv .lrx>div{padding:1px 10px}#v-frame.labv .lrx .rxv,#v-frame.labv .lrx select{font-size:15px;min-height:26px}#v-frame.labv .ltool{padding:4px 8px}#v-frame.labv .lnum{padding-bottom:4px}#v-frame.labv .lnum b{font-size:18px}#v-frame.labv .lnum b.s{font-size:13px}#v-frame.labv .lidx{padding:5px 8px 6px}#v-frame.labv .lidx button{min-height:44px;padding:3px 1px}#v-frame.labv .lidx span{line-height:1.15}}
