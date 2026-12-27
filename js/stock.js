@@ -1,8 +1,8 @@
 // Stock: ready-made EMAAR and RIVAL lenses. Enter the prescription and see at once which ones cover it.
 import { $, $$, state, on, emit, esc } from './core.js';
-import { openWheel, show } from './wheel.js?v=20';
-import { STOCK, fits } from './stockdata.js?v=20';
-import { useStock } from './rx.js?v=20';
+import { openWheel, show } from './wheel.js?v=21';
+import { STOCK, fits } from './stockdata.js?v=21';
+import { useStock } from './rx.js?v=21';
 
 const root = $('#v-stock'); let brand = '', only = false, io; const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rx = () => state.rx ||= { R: {}, L: {} }, num = v => show('sph', v) || '0.00';

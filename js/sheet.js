@@ -1,8 +1,8 @@
 // Order sheet: one A4 page in the brand's own colours, drawn once so that screen, print and PDF are identical.
 import { $, state, esc, toast, loadImage, download } from './core.js';
-import { face3d } from './face3d.js?v=20';
-import { snapshot } from './frame3d.js?v=20';
-import { show } from './wheel.js?v=20';
+import { face3d } from './face3d.js?v=21';
+import { snapshot } from './frame3d.js?v=21';
+import { show } from './wheel.js?v=21';
 
 const BR = { EMAAR: { logo: 'img/emaar-w.png', a: '#b5161d', d: '#4a0509', t: '#ff2a33', g: ['#7d0a10', '#c9161f', '#ff5a4f'] }, RIVAL: { logo: 'img/rival.png', a: '#e4620a', d: '#6e2a02', t: '#ff7a1a', g: ['#c44700', '#ee6b0c', '#ffa53a'] } };
 const W = 210, H = 297, PX = 1860, U = PX / W, INK = '#17161d', MUT = '#74727d', HAIR = '#e2e1e6', FONT = 'Sheet,"Sheet Fa",Manrope,Tahoma,sans-serif';

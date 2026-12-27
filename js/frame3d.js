@@ -1,17 +1,17 @@
 // Frame 3D: scan the customer's frame with a photo, cut the real lenses to it and show their thickness, also live on the face.
 import * as THREE from 'three';
-import { makeFrame, studioEnv, bend, STYLES } from '../lib/eyewear.js?v=20';
-import { makeCutLens, makeShadow, Turn, BEV } from '../lib/lens3d.js?v=20';
-import { contour as ell, fitLenses, bbox, SHAPES } from './lensfit.js?v=20';
-import { scanFx } from './scanfx.js?v=20';
-import { openWheel, show as rxShow } from './wheel.js?v=20';
+import { makeFrame, studioEnv, bend, STYLES } from '../lib/eyewear.js?v=21';
+import { makeCutLens, makeShadow, Turn, BEV } from '../lib/lens3d.js?v=21';
+import { contour as ell, fitLenses, bbox, SHAPES } from './lensfit.js?v=21';
+import { scanFx } from './scanfx.js?v=21';
+import { openWheel, show as rxShow } from './wheel.js?v=21';
 import { $, $$, state, camera, camError, detectFace, detectStill, irisInfo, videoToCanvas, fileToCanvas, loadImage, sizeCanvas, clamp, fmt, esc, toast, on, dialog, emit } from './core.js';
 
 const IDX = [{ n: 1.50, tc: 2.0, rho: 1.32 }, { n: 1.56, tc: 1.8, rho: 1.28 }, { n: 1.60, tc: 1.5, rho: 1.30 }, { n: 1.67, tc: 1.3, rho: 1.35 }, { n: 1.74, tc: 1.2, rho: 1.46 }];
 const N = 96, stage = $('#fStage'), panel = $('#fPanel'), labels = $('#fLabels'), cvP = $('#fPhoto'), cv3 = $('#f3d'), cvV = $('#fVid');
 let step = 'scan', active = false, raf = 0, G = null, T = null, dirty = true, drag = null;
 const defG = () => { const b = { a: 100, b: 76, cy: 0 }; G = { demo: 1, face: null, eyes: null, how: 'sample shape', roll: 0, sh: 'panto', color: '#1b1b22', box: { R: { ...b, cx: -134 }, L: { ...b, cx: 134 } } }; derive(); };
-const O = { A: 52, idx: 3, cmp: false, rim: 2.6, style: 'black', kind: 'full', showFrame: true, photo: null, ix: { R: 3, L: 3 }, fr: false, cut: null, light: false, one: false, ui: true, zoom: 1 };
+const O = { A: 52, idx: 3, cmp: false, rim: 2.6, style: 'black', kind: 'full', showFrame: true, photo: null, ix: { R: 3, L: 3 }, fr: false, cut: null, light: false, one: false, ui: true, zoom: 1, ev: 'B' };
 const pxmm = () => { try { return +localStorage.nikPxmm || 96 / 25.4; } catch { return 96 / 25.4; } };
 const rx = () => state.rx ||= { R: {}, L: {} };
 const noRx = () => !['R', 'L'].some(k => { const e = rx()[k] || {}; return e.sph != null || e.cyl != null; });
@@ -73,12 +73,30 @@ function openings(cv) {
   return { R: tr(best.a), L: tr(best.b) };
 }
 const box = p => { const x = p.map(q => q[0]), y = p.map(q => q[1]); return { l: Math.min(...x), r: Math.max(...x), t: Math.min(...y), b: Math.max(...y) }; };
-/* The outline is never drawn point by point. Each lens is a clean shape in a box: centre, half width, half height.
-   Both lenses share one shape and one size, so the frame stays symmetric. G.R / G.L are the resulting points in the photo. */
+/* Each lens starts as a clean shape in a box: centre, half width, half height. After that the two lenses are independent.
+   G.E.R / G.E.L are the outlines in the photo (96 points, every 8th one is a handle), G.z.R / G.z.L the same as own shapes once edited. */
+const HN = 12, HS = N / HN, KS = ['R', 'L'];
 const rotP = (x, y, r) => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)];
-const shapeOf = () => G.sh === 'scan' ? G.scan : SHAPES[G.sh].p;
+const shapeOf = () => G.sh === 'scan' ? G.scan : SHAPES[G.sh].p, shapeK = k => G.z?.[k] || shapeOf();
 const outline = (z, k, q, roll) => z.map(([x, y]) => { const [u, v] = rotP((k === 'R' ? x : -x) * q.a, y * q.b, roll); return [q.cx + u, q.cy + v]; });
-function derive() { for (const k of ['R', 'L']) G[k] = resample(outline(shapeOf(), k, G.box[k], G.roll)); dirty = true; }
+function derive() { G.E = {}; for (const k of KS) { G.E[k] = resample(outline(shapeK(k), k, G.box[k], G.roll)); G[k] = G.E[k]; } dirty = true; }
+function sync(k) { // an edited outline becomes that lens's own shape and box; the other lens is not touched
+  const p = G.E[k].map(([x, y]) => rotP(x, y, -G.roll)), b = box(p), a = (b.r - b.l) / 2, h = (b.b - b.t) / 2, x0 = (b.l + b.r) / 2, y0 = (b.t + b.b) / 2, [cx, cy] = rotP(x0, y0, G.roll);
+  G.box[k] = { ...G.box[k], cx, cy, a, b: h }; (G.z ||= {})[k] = p.map(([x, y]) => [(x - x0) / a * (k === 'R' ? 1 : -1), (y - y0) / h]); G[k] = G.E[k]; dirty = true; }
+function hull(p) { // convex outline seen from its own centre: every sample keeps its place, dents are filled
+  const q = [...p].sort((a, b) => a[0] - b[0] || a[1] - b[1]), x = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), half = r => { const h = []; for (const c of r) { while (h.length > 1 && x(h[h.length - 2], h[h.length - 1], c) <= 0) h.pop(); h.push(c); } h.pop(); return h; }, H = [...half(q), ...half(q.reverse())], b = box(p), cx = (b.l + b.r) / 2, cy = (b.t + b.b) / 2;
+  return p.map(([X, Y]) => { const u = X - cx, v = Y - cy; let s = 1; for (let i = 0; i < H.length; i++) { const a = H[i], c = H[(i + 1) % H.length], ex = c[0] - a[0], ey = c[1] - a[1], d = u * ey - v * ex; if (Math.abs(d) < 1e-9) continue; const ax = a[0] - cx, ay = a[1] - cy, t = (ax * ey - ay * ex) / d, w = (ax * v - ay * u) / d; if (t > 0 && w >= -1e-6 && w <= 1 + 1e-6) { s = t; break; } } return [cx + u * s, cy + v * s]; });
+}
+function pull(E, i, dx, dy) { // move one dot: the rim bends there as one soft curve, never a spike or a dent; the far side is not touched
+  const c = i * HS, D = j => { const q = Math.abs(j - c); return Math.min(q, N - q); }, T = [E[c][0] + dx, E[c][1] + dy], W = E.map((_, j) => { const q = D(j) / (HS * 2.5); return q < 1 ? (1 - q * q) ** 2 : 0; });
+  let Q = E.map(([a, b], j) => { const q = D(j) / (HS * 1.5), f = q < 1 ? (.5 + .5 * Math.cos(q * Math.PI)) : 0; return [a + dx * f, b + dy * f]; });
+  for (let r = 0; r < 3; r++) { Q = hull(Q); for (let t = 0; t < 14; t++) Q = Q.map((q, j) => { const w = W[j] * .5; if (!w) return q; const a = Q[(j + N - 1) % N], b = Q[(j + 1) % N]; return [q[0] + ((a[0] + b[0]) / 2 - q[0]) * w, q[1] + ((a[1] + b[1]) / 2 - q[1]) * w]; }); if (r < 2) { const ex = T[0] - Q[c][0], ey = T[1] - Q[c][1]; Q = Q.map((q, j) => { const f = W[j] ** 2; return [q[0] + ex * f, q[1] + ey * f]; }); } }
+  return hull(Q).map((q, j) => D(j) < HS * 2.5 ? q : E[j]);
+}
+const snap = () => JSON.stringify({ E: G.E, box: G.box, z: G.z || {}, eyes: G.eyes, sh: G.sh, roll: G.roll });
+const mark = () => { (G.log ||= []).push(snap()); if (G.log.length > 40) G.log.shift(); };
+function undo() { const s = G.log?.pop(); if (!s) return; Object.assign(G, JSON.parse(s)); for (const k of KS) G[k] = G.E[k]; dirty = true; scanPanel(); }
+const eyesOn = () => O.ev === 'B' ? KS : [O.ev];
 const evenOut = B => { const a = (B.R.a + B.L.a) / 2, b = (B.R.b + B.L.b) / 2; for (const k of ['R', 'L']) { B[k].a = clamp(B[k].a, a * .93, a * 1.07); B[k].b = clamp(B[k].b, b * .96, b * 1.04); } return B; };
 function fromFace(cv, face) { // pupils -> boxes and the shape that matches the photo best
   const f = fitLenses(cv, face), roll = Math.atan2(face.pL.y - face.pR.y, face.pL.x - face.pR.x), pd = Math.hypot(face.pL.x - face.pR.x, face.pL.y - face.pR.y), P = { R: face.pR, L: face.pL };
@@ -89,9 +107,9 @@ function fromFace(cv, face) { // pupils -> boxes and the shape that matches the 
   const clear = !!(q.R || q.L); if (!q.R) q.R = q.L ? mir(q.L, 'L', 'R') : std('R'); if (!q.L) q.L = mir(q.R, 'R', 'L');
   if (!clear) return { box: evenOut(q), roll, sh: 'panto', clear };
   let best = null; const val = (z, B) => { let t = 0; for (const k of ['R', 'L']) t += f.edge(outline(z, k, B[k], roll), B[k].cx, B[k].cy); return t; };
-  for (const [id, S] of Object.entries(SHAPES)) { let B = evenOut({ R: { ...q.R }, L: { ...q.L } }), v = val(S.p, B);
+  for (const [id, S] of Object.entries(SHAPES)) { let B = evenOut({ R: { ...q.R }, L: { ...q.L } }); for (const k of ['R', 'L']) if (B[k].b > B[k].a) { B[k].a = Math.min(pd * .46, Math.max(B[k].a, B[k].b)); B[k].b = Math.min(B[k].b, B[k].a); } let v = val(S.p, B); // a lens opening is never taller than wide
     for (let r = 0, st = pd * .05; r < 6; r++, st *= .55) for (const m of ['a', 'b', 'x', 'yR', 'yL', 'dR', 'dL']) for (const sg of [1, -1]) { const C = { R: { ...B.R }, L: { ...B.L } }, d = sg * st, mv = (k, u, w) => { const [x, y] = rotP(u, w, roll); C[k].cx += x; C[k].cy += y; };
-      if (m === 'a' || m === 'b') { C.R[m] += d; C.L[m] += d; if (C.R.a < pd * .28 || C.R.b < pd * .16 || C.R.a > pd * .54 || C.R.b > pd * .52) continue; } else if (m === 'x') { mv('R', -d, 0); mv('L', d, 0); } else if (m[0] === 'y') mv(m[1], 0, d); else mv(m[1], d, 0);
+      if (m === 'a' || m === 'b') { C.R[m] += d; C.L[m] += d; if (C.R.a < pd * .28 || C.R.b < pd * .16 || C.R.a > pd * .54 || C.R.b > pd * .52 || C.R.b > C.R.a * 1.02) continue; } else if (m === 'x') { mv('R', -d, 0); mv('L', d, 0); } else if (m[0] === 'y') mv(m[1], 0, d); else mv(m[1], d, 0);
       const w = val(S.p, C); if (w > v) { v = w; B = C; } }
     if (!best || v > best.v) best = { v, sh: id, box: B }; }
   return { box: evenOut(best.box), roll, sh: best.sh, clear };
@@ -115,46 +133,62 @@ async function setScan(cv, photo) {
     hint(!found ? (face ? 'The rim is hard to see. Pick the shape and set the size.' : 'Frame not found automatically. Set the position and size.') : face ? 'Check that the two crosses are on the pupils' : 'Frame found', found ? 'good' : 'warn'); setTimeout(() => hint(''), 4200);
   } finally { scanning = false; }
 }
-function refit() { const f = fromFace(G.img, { ...G.face, pR: G.eyes.R, pL: G.eyes.L }); Object.assign(G, { box: f.box, roll: f.roll, sh: G.pick ? G.sh : f.sh }); derive(); scanPanel(); }
+function refit() { const f = fromFace(G.img, { ...G.face, pR: G.eyes.R, pL: G.eyes.L }); mark(); Object.assign(G, { box: f.box, roll: f.roll, sh: G.pick ? G.sh : f.sh, z: {} }); derive(); scanPanel(); }
 function rimColor(cv, o) {
   const g = cv.getContext('2d', { willReadFrequently: true }), px = [];
   for (const k of ['R', 'L']) { const b = box(o[k]), cx = (b.l + b.r) / 2, cy = (b.t + b.b) / 2; o[k].forEach(([x, y], i) => { if (i % 3) return; for (const s of [1.035, 1.06]) { const X = Math.round(cx + (x - cx) * s), Y = Math.round(cy + (y - cy) * s); if (X >= 0 && Y >= 0 && X < cv.width && Y < cv.height) px.push([...g.getImageData(X, Y, 1, 1).data]); } }); }
   if (!px.length) return '#22202a'; px.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]); const m = px[Math.floor(px.length * .3)]; return '#' + m.slice(0, 3).map(v => v.toString(16).padStart(2, '0')).join('');
 }
 function scanPanel() {
-  panel.innerHTML = G ? `<p class="muted" style="margin-top:0">${G.eyes ? 'Put the two crosses on the pupils. The frame is then placed automatically and always stays symmetric.' : 'The frame was traced automatically and is kept symmetric.'} If the size is off, drag the small squares on the edges.</p>
-    <h4>Lens shape</h4><div class="shp" id="fShape">${Object.entries({ ...(G.scan ? { scan: { n: 'Scanned', p: G.scan } } : {}), ...SHAPES }).map(([k, x]) => `<button data-sh="${k}" class="${G.sh === k ? 'on' : ''}"><svg viewBox="-28 -22 56 44"><path d="M${x.p.map(([u, v]) => (u * 24).toFixed(1) + ' ' + (v * (k === 'round' ? 20 : k === 'rect' ? 14 : 18)).toFixed(1)).join('L')}Z"/></svg><span>${x.n}</span></button>`).join('')}</div>
+  panel.innerHTML = G ? `<div class="seg" id="fEv" role="group" aria-label="Which eye to adjust">${[['B', 'Both'], ['R', 'Right eye'], ['L', 'Left eye']].map(([k, n]) => `<button data-e="${k}" class="${O.ev === k ? 'on' : ''}" aria-pressed="${O.ev === k}">${n}</button>`).join('')}</div>
+    <p class="muted fhelp">Drag a dot to shape the rim there; the curve stays smooth. Drag inside the lens to move that lens.${G.eyes ? ' Each cross moves on its own: put it on the pupil.' : ''}</p>
+    <div class="fedit"><button class="chip" data-q="-">Smaller</button><button class="chip" data-q="+">Larger</button>${O.ev === 'B' ? '' : `<button class="chip" data-q="m">Copy to ${O.ev === 'R' ? 'left' : 'right'}</button>`}<button class="chip" data-q="u" ${G.log?.length ? '' : 'disabled'}>Undo</button></div>
+    <h4>Lens shape</h4><div class="shp" id="fShape">${Object.entries({ ...(G.scan ? { scan: { n: 'Scanned', p: G.scan } } : {}), ...SHAPES }).map(([k, x]) => `<button data-sh="${k}" class="${eyesOn().every(q => !G.z?.[q]) && G.sh === k ? 'on' : ''}"><svg viewBox="-28 -22 56 44"><path d="M${x.p.map(([u, v]) => (u * 24).toFixed(1) + ' ' + (v * (k === 'round' ? 20 : k === 'rect' ? 14 : 18)).toFixed(1)).join('L')}Z"/></svg><span>${x.n}</span></button>`).join('')}</div>
     <h4>Real size</h4><label class="fld">Lens width printed on the temple (mm), e.g. 52□18<input type="number" id="fA" min="30" max="70" step="0.5" value="${O.A}"></label>
     <div class="kv" id="fSize"></div>
     <div class="row"><button class="btn" id="fGo">Build 3D frame →</button><button class="btn ghost" id="fRe">Detect again</button><button class="btn ghost" id="fNew">New photo</button></div>`
     : `<h4 style="margin-top:0">Two ways to scan a frame</h4><p class="muted"><b>On the face:</b> the customer wears the frame and looks straight into the camera.</p><p class="muted"><b>Frame alone:</b> hold it straight in front of the camera with a plain, light wall or white paper behind it, temples open or folded behind the lenses.</p><p class="muted">The lens shape and size are found automatically from the pupils.</p><p class="muted small">For rimless and very transparent frames, choose the lens shape yourself.</p>`;
   if (!G) return;
-  sizes(); $('#fShape').onclick = e => { const b = e.target.closest('button'); if (!b) return; G.sh = b.dataset.sh; G.pick = 1; derive(); $$('#fShape button').forEach(x => x.classList.toggle('on', x === b)); sizes(); }; $('#fA').oninput = e => { const v = +e.target.value; if (v > 20) { O.A = v; dirty = true; sizes(); } };
-  $('#fGo').onclick = () => { G.color = rimColor(G.img, G); show('3d'); }; $('#fNew').onclick = () => { G = null; show('scan'); }; $('#fRe').onclick = () => setScan(G.img);
+  sizes(); $('#fShape').onclick = e => { const b = e.target.closest('button'); if (!b) return; mark(); const id = b.dataset.sh; if (O.ev === 'B') { G.sh = id; G.z = {}; G.pick = 1; derive(); } else { const k = O.ev, z = id === 'scan' ? G.scan : SHAPES[id].p; G.E[k] = resample(outline(z, k, G.box[k], G.roll)); sync(k); } scanPanel(); $$('#fShape button').forEach(x => x.classList.toggle('on', x.dataset.sh === id)); };
+  $('#fEv').onclick = e => { const b = e.target.closest('button'); if (b) { O.ev = b.dataset.e; scanPanel(); } };
+  panel.querySelector('.fedit').onclick = e => { const q = e.target.closest('button')?.dataset.q; if (!q) return; if (q === 'u') return undo(); mark();
+    if (q === 'm') { const k = O.ev, o = k === 'R' ? 'L' : 'R', c = G.box[k], d = G.box[o]; G.E[o] = resample(G.E[k].map(([x, y]) => { const [u, v] = rotP(x - c.cx, y - c.cy, -G.roll), [X, Y] = rotP(-u, v, G.roll); return [d.cx + X, d.cy + Y]; })); sync(o); toast('Copied to the ' + (o === 'R' ? 'right' : 'left') + ' lens'); }
+    else for (const k of eyesOn()) { const c = { ...G.box[k] }, f = q === '+' ? 1.02 : 1 / 1.02; G.E[k] = G.E[k].map(([x, y]) => [c.cx + (x - c.cx) * f, c.cy + (y - c.cy) * f]); sync(k); }
+    scanPanel(); }; $('#fA').oninput = e => { const v = +e.target.value; if (v > 20) { O.A = v; dirty = true; sizes(); } };
+  $('#fGo').onclick = () => { G.color = rimColor(G.img, G); show('3d'); }; $('#fNew').onclick = () => { G = null; show('scan'); }; $('#fRe').onclick = () => G.eyes ? refit() : setScan(G.img);
 }
-function sizes() { const m = model(); const e = $('#fSize'); if (e) e.innerHTML = `<span>Lens A × B</span><b>${fmt(m.A)} × ${fmt(m.B)} mm</b><span>Bridge (DBL)</span><b>${fmt(m.DBL)} mm</b><span>Scanned</span><b>${G.how}</b>`; }
+function sizes() { const m = model(); const e = $('#fSize'); if (e) e.innerHTML = `<span>Lens A × B</span><b>${Math.abs(m.BR - m.BL) > .25 ? `${fmt(m.A)} × R ${fmt(m.BR)}, L ${fmt(m.BL)}` : `${fmt(m.A)} × ${fmt(m.B)}`} mm</b><span>Bridge (DBL)</span><b>${fmt(m.DBL)} mm</b><span>Scanned</span><b>${G.how}</b>`; }
 const V = {};
 function drawPhoto() {
-  const { w, h, d } = sizeCanvas(cvP), g = cvP.getContext('2d'), bR = box(G.R), bL = box(G.L), fw = (bL.r - bR.l) * 1.5, s = Math.max(Math.min(w / G.img.width, h / G.img.height), Math.min(w / fw, h / (fw * .62)));
-  const cx = (bR.l + bL.r) / 2, cy = (bR.t + bR.b + bL.t + bL.b) / 4; if (!drag) Object.assign(V, { s, x: w / 2 - cx * s, y: h / 2 - cy * s });
+  const { w, h, d } = sizeCanvas(cvP), g = cvP.getContext('2d'), one = O.ev !== 'B', bR = box(G.R), bL = box(G.L); let s, cx, cy;
+  if (one) { const b = box(G[O.ev]); s = Math.min(w / ((b.r - b.l) * 1.5), h / ((b.b - b.t) * 1.62)); cx = (b.l + b.r) / 2; cy = (b.t + b.b) / 2; }
+  else { const fw = (bL.r - bR.l) * 1.32; s = Math.max(Math.min(w / G.img.width, h / G.img.height), Math.min(w / fw, h / (fw * .62))); cx = (bR.l + bL.r) / 2; cy = (bR.t + bR.b + bL.t + bL.b) / 4; }
+  if (!drag) { const to = { s, x: w / 2 - cx * s, y: h / 2 - cy * s }, key = w + '|' + h, f = V.img === G.img && V.key === key ? .22 : 1; if (f === 1) Object.assign(V, to); else { const C = [(w / 2 - V.x) / V.s, (h / 2 - V.y) / V.s]; V.s *= (s / V.s) ** f; C[0] += (cx - C[0]) * f; C[1] += (cy - C[1]) * f; V.x = w / 2 - C[0] * V.s; V.y = h / 2 - C[1] * V.s; } V.img = G.img; V.key = key; }
+  const at = ([x, y]) => [V.x + x * V.s, V.y + y * V.s];
   g.fillStyle = '#120e26'; g.fillRect(0, 0, w, h); g.drawImage(G.img, V.x, V.y, G.img.width * V.s, G.img.height * V.s);
-  for (const k of ['R', 'L']) { const p = G[k].map(([x, y]) => [V.x + x * V.s, V.y + y * V.s]); g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = 'rgba(227,30,143,.14)'; g.fill(); g.lineWidth = 2.2 * d; g.strokeStyle = '#ff4fb0'; g.stroke();
-    for (const [x, y] of edges(k)) { const X = V.x + x * V.s, Y = V.y + y * V.s; g.beginPath(); g.rect(X - 6 * d, Y - 6 * d, 12 * d, 12 * d); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 1.5 * d; g.strokeStyle = '#952292'; g.stroke(); }
-    if (G.eyes) { const X = V.x + G.eyes[k].x * V.s, Y = V.y + G.eyes[k].y * V.s; for (const [c, l] of [['rgba(18,14,38,.75)', 4.5], ['#fff', 2]]) { g.beginPath(); g.arc(X, Y, 12 * d, 0, 7); g.moveTo(X - 19 * d, Y); g.lineTo(X - 4 * d, Y); g.moveTo(X + 4 * d, Y); g.lineTo(X + 19 * d, Y); g.moveTo(X, Y - 19 * d); g.lineTo(X, Y - 4 * d); g.moveTo(X, Y + 4 * d); g.lineTo(X, Y + 19 * d); g.lineWidth = l * d; g.strokeStyle = c; g.stroke(); } }
-  }
+  const path = (k, f) => { g.beginPath(); G.E[k].forEach((q, i) => { const [x, y] = f(q); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); };
+  for (const k of KS) { const act = eyesOn().includes(k); g.globalAlpha = act ? 1 : .4; path(k, at); g.fillStyle = 'rgba(227,30,143,.10)'; g.fill(); g.lineWidth = 2 * d; g.strokeStyle = '#ff4fb0'; g.stroke();
+    if (act) handles(k).forEach((q, i) => { const [X, Y] = at(q), on = drag?.k === k && drag.i === i; g.beginPath(); g.arc(X, Y, (on ? 8 : 5.5) * d, 0, 7); g.fillStyle = on ? '#ff4fb0' : '#fff'; g.fill(); g.lineWidth = 1.75 * d; g.strokeStyle = on ? '#fff' : '#952292'; g.stroke(); });
+    if (G.eyes) cross(g, ...at([G.eyes[k].x, G.eyes[k].y]), d, drag?.eye && drag.k === k); g.globalAlpha = 1; }
+  if (drag && !drag.all) { // loupe: the finger covers the spot, so it is shown enlarged in the free corner
+    const q = drag.eye ? [G.eyes[drag.k].x, G.eyes[drag.k].y] : handles(drag.k)[drag.i], [X] = at(q), R = Math.min(62 * d, h * .24), M = V.s * 2.4, lx = X > w / 2 ? R + 12 * d : w - R - 12 * d, ly = R + 12 * d, f = ([x, y]) => [lx + (x - q[0]) * M, ly + (y - q[1]) * M];
+    g.save(); g.beginPath(); g.arc(lx, ly, R, 0, 7); g.clip(); g.fillStyle = '#120e26'; g.fillRect(lx - R, ly - R, 2 * R, 2 * R); g.drawImage(G.img, lx - q[0] * M, ly - q[1] * M, G.img.width * M, G.img.height * M); for (const k of KS) { path(k, f); g.lineWidth = 2 * d; g.strokeStyle = '#ff4fb0'; g.stroke(); }
+    if (drag.eye) cross(g, lx, ly, d, 1); else { g.beginPath(); g.arc(lx, ly, 4 * d, 0, 7); g.fillStyle = '#fff'; g.fill(); } g.restore(); g.beginPath(); g.arc(lx, ly, R, 0, 7); g.lineWidth = 3 * d; g.strokeStyle = '#fff'; g.stroke(); }
 }
-const edges = k => { const q = G.box[k]; return [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([u, v]) => { const [x, y] = rotP(u * q.a, v * q.b, G.roll); return [q.cx + x, q.cy + y]; }); };
+function cross(g, X, Y, d, on) { for (const [c, l] of [['rgba(18,14,38,.75)', 4.5], [on ? '#ffd34d' : '#fff', 2]]) { g.beginPath(); g.arc(X, Y, 11 * d, 0, 7); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(X + a * 4 * d, Y + b * 4 * d); g.lineTo(X + a * 17 * d, Y + b * 17 * d); } g.lineWidth = l * d; g.strokeStyle = c; g.stroke(); } }
+const handles = k => Array.from({ length: HN }, (_, i) => G.E[k][i * HS]);
 const toI = e => { const r = cvP.getBoundingClientRect(), d = devicePixelRatio || 1; return [((e.clientX - r.left) * d - V.x) / V.s, ((e.clientY - r.top) * d - V.y) / V.s]; };
-cvP.addEventListener('pointerdown', e => { if (!G) return; const [x, y] = toI(e), u = (devicePixelRatio || 1) / V.s; let best = null, bd = 1;
-  for (const k of ['R', 'L']) { if (G.eyes) { const q = Math.hypot(G.eyes[k].x - x, G.eyes[k].y - y) / (30 * u); if (q < bd) { bd = q; best = { k, eye: 1 }; } } edges(k).forEach(([a, b], i) => { const q = Math.hypot(a - x, b - y) / (26 * u); if (q < bd) { bd = q; best = { k, i }; } }); }
-  if (!best) for (const k of ['R', 'L']) { const b = box(G[k]); if (x > b.l && x < b.r && y > b.t && y < b.b) best = { k, all: 1 }; }
-  if (best) { drag = { ...best, x, y }; cvP.setPointerCapture(e.pointerId); } });
-cvP.addEventListener('pointermove', e => { if (!drag) return; const [x, y] = toI(e), dx = x - drag.x, dy = y - drag.y, k = drag.k, ot = k === 'R' ? 'L' : 'R', q = G.box[k], o = G.box[ot]; drag.x = x; drag.y = y; drag.moved = 1;
-  if (drag.eye) { G.eyes[k] = { x: G.eyes[k].x + dx, y: G.eyes[k].y + dy }; q.cx += dx; q.cy += dy; }
-  else if (drag.all) { for (const w of [q, o]) { w.cx += dx; w.cy += dy; } }
-  else { const [u, v] = rotP(dx, dy, -G.roll), h = drag.i < 2, f = h ? 'a' : 'b', sg = drag.i % 2 ? -1 : 1, lim = (q.a + q.b) * .2, dv = Math.max((h ? u : v) * sg, 2 * (lim - Math.min(q[f], o[f]))), sh = dv / 2 * sg; q[f] += dv / 2; o[f] += dv / 2; const m = (w, s) => { const [X, Y] = h ? rotP(s, 0, G.roll) : rotP(0, s, G.roll); w.cx += X; w.cy += Y; }; m(q, sh); m(o, h ? -sh : sh); G.sized = 1; }
-  derive(); sizes(); });
-const up = () => { if (!drag) return; const d = drag; drag = null; if (d.eye && d.moved) { if (G.sized) { G.roll = Math.atan2(G.eyes.L.y - G.eyes.R.y, G.eyes.L.x - G.eyes.R.x); derive(); } else refit(); } }; cvP.addEventListener('pointerup', up); cvP.addEventListener('pointercancel', up);
+cvP.addEventListener('pointerdown', e => { if (!G || drag) return; const [x, y] = toI(e), u = (devicePixelRatio || 1) / V.s; let best = null, bd = 1;
+  for (const k of eyesOn()) { if (G.eyes) { const q = Math.hypot(G.eyes[k].x - x, G.eyes[k].y - y) / (24 * u); if (q < bd) { bd = q; best = { k, eye: 1 }; } } handles(k).forEach(([a, b], i) => { const q = Math.hypot(a - x, b - y) / (24 * u); if (q < bd) { bd = q; best = { k, i }; } }); }
+  if (!best) for (const k of eyesOn()) { const b = box(G[k]); if (x > b.l && x < b.r && y > b.t && y < b.b) best = { k, all: 1 }; }
+  if (best) { hint(''); drag = { ...best, x, y, id: e.pointerId, was: snap(), E: G.E[best.k].map(q => [...q]), eye0: G.eyes && { ...G.eyes[best.k] } }; cvP.setPointerCapture(e.pointerId); } });
+cvP.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const [x, y] = toI(e), dx = x - drag.x, dy = y - drag.y, k = drag.k; if (!drag.moved && Math.hypot(dx, dy) * V.s < 2) return; drag.moved = 1;
+  if (drag.eye) { G.eyes[k] = { x: drag.eye0.x + dx, y: drag.eye0.y + dy }; dirty = true; }
+  else { if (drag.all) G.E[k] = drag.E.map(([a, b]) => [a + dx, b + dy]); // this lens only
+    else G.E[k] = pull(drag.E, drag.i, dx, dy);
+    sync(k); }
+  sizes(); });
+const up = e => { if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; if (!d.moved) return; (G.log ||= []).push(d.was); scanPanel(); }; cvP.addEventListener('pointerup', up); cvP.addEventListener('pointercancel', up);
 $('#fFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) setScan(await fileToCanvas(f, 1600)); };
 $('#fUse').onclick = async () => { const p = state.photo; if (!p) return toast('No measured photo yet. Take one here or in Measure.'); const i = await loadImage(p.url), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); setScan(c, p); };
 $('#fSnap').onclick = async () => {
@@ -166,11 +200,11 @@ $('#fSnap').onclick = async () => {
 /* ---------- 2. geometry and optics (mm) ---------- */
 function model() {
   const { R, L } = G.box, a = (R.a + L.a) / 2, b = (R.b + L.b) / 2, k = O.A / (2 * a), A = O.A, B = 2 * b * k, un = (x, y) => rotP(x - (R.cx + L.cx) / 2, y - (R.cy + L.cy) / 2, -G.roll), cR = un(R.cx, R.cy), cL = un(L.cx, L.cy), DBL = clamp((cL[0] - cR[0]) * k - A, 8, 32), X = (DBL + A) / 2;
-  const z = resample(shapeOf().map(([x, y]) => [x * A / 2, y * B / 2])), left = z.map((p, i) => { const q = z[(N / 2 - i + N) % N]; return [-q[0], q[1]]; }), conv = (P, c) => P.map(([x, y]) => [c + x, -y]).reverse(); // y up, counter-clockwise
+  const BR = 2 * R.b * k, BL = 2 * L.b * k, z = resample(shapeK('R').map(([x, y]) => [x * A / 2, y * BR / 2])), zl = resample(shapeK('L').map(([x, y]) => [x * A / 2, y * BL / 2])), left = zl.map((p, i) => { const q = zl[(N / 2 - i + N) % N]; return [-q[0], q[1]]; }), conv = (P, c) => P.map(([x, y]) => [c + x, -y]).reverse(); // y up, counter-clockwise
   const M = state.measurement, x = rx(), eR = G.eyes && !M ? un(G.eyes.R.x, G.eyes.R.y) : null, eL = eR && un(G.eyes.L.x, G.eyes.L.y), pd = +x.pd || 0, mid = (cR[0] + cL[0]) / 2;
   const pdR = +x.pdR || (pd ? pd / 2 : M ? M.pdR : eR ? (mid - eR[0]) * k : 31.5), pdL = +x.pdL || (pd ? pd / 2 : M ? M.pdL : eL ? (eL[0] - mid) * k : 31.5);
-  const hR = O.fo?.R ? O.fo.R : M ? M.hR : eR ? (cR[1] - eR[1]) * k + B / 2 : B / 2 + 2, hL = O.fo?.L ? O.fo.L : M ? M.hL : eL ? (cL[1] - eL[1]) * k + B / 2 : B / 2 + 2;
-  return { A, B, DBL, R: conv(z, -X), L: conv(left, X), ocR: [-pdR, -B / 2 + hR], ocL: [pdL, -B / 2 + hL], pdR, pdL };
+  const hR = O.fo?.R ? O.fo.R : M ? M.hR : eR ? (cR[1] - eR[1]) * k + BR / 2 : BR / 2 + 2, hL = O.fo?.L ? O.fo.L : M ? M.hL : eL ? (cL[1] - eL[1]) * k + BL / 2 : BL / 2 + 2;
+  return { A, B, BR, BL, DBL, R: conv(z, -X), L: conv(left, X), ocR: [-pdR, -BR / 2 + hR], ocL: [pdL, -BL / 2 + hL], pdR, pdL };
 }
 const sag = (F, r, n) => { if (Math.abs(F) < 1e-6) return 0; const R = (n - 1) * 1000 / Math.abs(F); r = Math.min(r, R * .999); return Math.sign(F) * (R - Math.sqrt(R * R - r * r)); };
 export function cutLens(pts, oc, p, I) { // thickness of a sphero-cylindrical lens at every point of the cut shape
@@ -357,7 +391,7 @@ export async function snapshot(o, photo, w, h, tint) {
     if (o.frame.hbox) O.A = +o.frame.hbox; else if (state.measurement) O.A = state.measurement.A;
     if (o.lens.index === '1.57') IDX.push({ n: 1.57, tc: 1.8, rho: NaN, tmp: 1 }); const i = Math.max(0, IDX.findIndex(q => q.n.toFixed(2) === o.lens.index)); O.ix = { R: i, L: i }; if (O.rim === 2.6) O.rim = 1.7; O.kind = { 'Half rim': 'half', Rimless: 'rimless' }[o.frame.type] || 'full';
     state.rx = { R: { ...o.R }, L: { ...o.L }, pdR: o.R.pd, pdL: o.L.pd }; O.fo = { R: o.R.fit, L: o.L.fit };
-    { let z = shapeOf().map(q => [...q]); const M = z.length, u = Math.max(4, Math.round((M / 96) ** 2 * 14)); for (let t = 0; t < u; t++) z = z.map((q, i) => { const a = z[(i + M - 1) % M], b = z[(i + 1) % M]; return [q[0] * .5 + (a[0] + b[0]) * .25, q[1] * .5 + (a[1] + b[1]) * .25]; }); const X = z.map(q => q[0]), Y = z.map(q => q[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); G = { ...G, sh: 'scan', scan: z.map(q => [(q[0] - x0) / (x1 - x0) * 2 - 1, (q[1] - y0) / (y1 - y0) * 2 - 1]) }; } // an even outline for the drawing
+    { const even = z => { const M = z.length, u = Math.max(4, Math.round((M / 96) ** 2 * 14)); for (let t = 0; t < u; t++) z = z.map((q, i) => { const a = z[(i + M - 1) % M], b = z[(i + 1) % M]; return [q[0] * .5 + (a[0] + b[0]) * .25, q[1] * .5 + (a[1] + b[1]) * .25]; }); const X = z.map(q => q[0]), Y = z.map(q => q[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); return z.map(q => [(q[0] - x0) / (x1 - x0) * 2 - 1, (q[1] - y0) / (y1 - y0) * 2 - 1]); }; G = { ...G, z: { R: even(shapeK('R')), L: even(shapeK('L')) } }; } // an even outline for the drawing
     init3(); const g = glasses(null, 3), r = g.userData.res, m = g.userData.m, sc = new THREE.Scene(); sc.environment = T.a.environment; const k = new THREE.DirectionalLight(0xffffff, .9); k.position.set(-60, 140, 120); sc.add(k, g); if (tint) for (const [x, y, z, i] of [[160, -60, 60, 5], [-170, 30, -40, 4], [40, 160, -120, 4]]) { const q = new THREE.DirectionalLight(tint, i); q.position.set(x, y, z); sc.add(q); } g.rotation.set(.34, -.42, 0);
     const cam = new THREE.PerspectiveCamera(16, w / h, 1, 4000), e = g.userData.ext, need = Math.max((e[1] - e[0]) * 1.02 / 2 / Math.tan(8 * Math.PI / 180) / (w / h), 1); cam.position.set(0, 0, need + 60); cam.lookAt(0, -4, -20);
     const pr = T.r.getPixelRatio(); T.r.setPixelRatio(1); T.r.setSize(w, h, false); T.r.setClearColor(0, 0); T.r.render(sc, cam); const img = document.createElement('canvas'); img.width = w; img.height = h; img.getContext('2d').drawImage(cv3, 0, 0); T.r.setPixelRatio(pr); T.w = T.h = 0; sc.remove(g); g.rotation.set(0, 0, 0); const kG = O.A / (G.box.R.a + G.box.L.a), eg = G.eyes && !G.demo ? G.eyes : null; let off = [0, 2.5], pd = m.pdR + m.pdL; if (eg) { const c = [(G.box.R.cx + G.box.L.cx) / 2, (G.box.R.cy + G.box.L.cy) / 2], q = rotP((eg.R.x + eg.L.x) / 2 - c[0], (eg.R.y + eg.L.y) / 2 - c[1], -G.roll); off = [q[0] * kG, -q[1] * kG]; pd = Math.hypot(eg.R.x - eg.L.x, eg.R.y - eg.L.y) * kG; }
