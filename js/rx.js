@@ -1,13 +1,13 @@
 // Order: prescription photo + voice + form, joined with the measurement and sent to Nikoptic.
 import { $, $$, state, camera, camError, videoToCanvas, fileToCanvas, esc, fmt, toast, on, emit, dialog, saveToCustomer, askCustomer, uid } from './core.js';
-import { scanFx } from './scanfx.js?v=18';
-import { openWheel, show as rxShow } from './wheel.js?v=18';
-import * as fa from './voice.js?v=18';
-import { parseSpeech, parsePrinted } from './rxparse.js?v=18';
-import { drawSheet, openSheet } from './sheet.js?v=18';
-import { usePhoto } from './studio.js?v=18';
-import { STOCK, stockOf, fits } from './stockdata.js?v=18';
-import { ORDER_API } from './config.js?v=18';
+import { scanFx } from './scanfx.js?v=19';
+import { openWheel, show as rxShow } from './wheel.js?v=19';
+import * as fa from './voice.js?v=19';
+import { parseSpeech, parsePrinted } from './rxparse.js?v=19';
+import { drawSheet, openSheet } from './sheet.js?v=19';
+import { usePhoto } from './studio.js?v=19';
+import { STOCK, stockOf, fits } from './stockdata.js?v=19';
+import { ORDER_API } from './config.js?v=19';
 
 const PROD = { 'EMAAR single vision': ['Version', 'Monopol', 'Multi', 'AI', 'VR'], 'RIVAL single vision': ['Power', 'Remove'], 'EMAAR progressive': ['Fine', 'Better', 'Top', 'Max level', 'AI', 'VR', 'Office Pro'], 'RIVAL progressive': ['Normal', 'Grand', 'Pro'], 'RIVAL bifocal': ['S-28', 'Invisible'], 'EMAAR myopia control': ['Myotech 1', 'Myotech 2', 'Contrast', 'PRO', 'ZONES', 'PAL'] };
 const COAT = ['HC — Hard Coating', 'Natural Plus Carboniom', 'NANO — Anti-Reflective', 'LRC — Low Reflection', 'Anti-Glare Purple', 'NATURAL — Super Hydrophobic Plus', 'Night Vision', 'Dark Yellow', 'Gold Mirror', 'Fire Mirror', 'Silver Mirror', 'Blue Mirror'];
