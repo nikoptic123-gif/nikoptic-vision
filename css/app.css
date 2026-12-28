@@ -270,3 +270,9 @@ html,body,button,input,select,textarea{font-family:Manrope,"Segoe UI",system-ui,
 #fPhoto{touch-action:none}.fhelp{margin:10px 0 12px}.fedit{display:flex;flex-wrap:wrap;gap:6px}.fedit .chip{min-height:44px;padding:0 12px}.fedit .chip:disabled{opacity:.4}
 #fEv button{font-weight:700;color:var(--navy)}#fEv button.on{color:#fff}
 @media(max-width:700px) and (max-height:660px){#v-frame.labv .lrx>div{padding:1px 10px}#v-frame.labv .lrx .rxv,#v-frame.labv .lrx select{font-size:15px;min-height:26px}#v-frame.labv .ltool{padding:4px 8px}#v-frame.labv .lnum{padding-bottom:4px}#v-frame.labv .lnum b{font-size:18px}#v-frame.labv .lnum b.s{font-size:13px}#v-frame.labv .lidx{padding:5px 8px 6px}#v-frame.labv .lidx button{min-height:44px;padding:3px 1px}#v-frame.labv .lidx span{line-height:1.15}}
+
+.sab{margin:0 0 10px;font-size:13.5px;line-height:1.5;color:var(--mut,#6b6683)}
+.scard .btn+.btn{margin-top:8px}
+.thd{width:min(440px,92vw)}.thd canvas{width:100%;aspect-ratio:1.35;touch-action:none;background:linear-gradient(#eef2f8,#c9d4e4);border-radius:16px;display:block}
+.thd .thv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0;text-align:center}.thd .thv b{display:block;font-size:19px}.thd input[type=range]{width:100%}.thd .row{justify-content:center;min-height:0;margin:8px 0}
+.omore{border:1px solid var(--line);border-radius:12px;padding:0 14px;margin:12px 0}.omore summary{cursor:pointer;font-weight:700;padding:12px 0}.omg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding-bottom:14px}@media(max-width:620px){.omg{grid-template-columns:repeat(2,minmax(0,1fr))}}
