@@ -1,20 +1,19 @@
 // Order: prescription photo + voice + form, joined with the measurement and sent to Nikoptic.
 import { $, $$, state, camera, camError, videoToCanvas, fileToCanvas, esc, fmt, toast, on, emit, dialog, saveToCustomer, askCustomer, uid } from './core.js';
-import { scanFx } from './scanfx.js?v=21';
-import { openWheel, show as rxShow } from './wheel.js?v=21';
-import * as fa from './voice.js?v=21';
-import { parseSpeech, parsePrinted } from './rxparse.js?v=21';
-import { drawSheet, openSheet } from './sheet.js?v=21';
-import { usePhoto } from './studio.js?v=21';
-import { STOCK, stockOf, fits } from './stockdata.js?v=21';
-import { ORDER_API } from './config.js?v=21';
+import { scanFx } from './scanfx.js?v=23';
+import { openWheel, show as rxShow } from './wheel.js?v=23';
+import * as fa from './voice.js?v=23';
+import { parseSpeech, parsePrinted } from './rxparse.js?v=23';
+import { drawSheet, openSheet } from './sheet.js?v=23';
+import { usePhoto } from './studio.js?v=23';
+import { STOCK, stockOf, fits } from './stockdata.js?v=23';
+import { PROD, COAT, options, listed, MORE, MOREF } from './rxdata.js?v=23';
+import { ORDER_API } from './config.js?v=23';
 
-const PROD = { 'EMAAR single vision': ['Version', 'Monopol', 'Multi', 'AI', 'VR'], 'RIVAL single vision': ['Power', 'Remove'], 'EMAAR progressive': ['Fine', 'Better', 'Top', 'Max level', 'AI', 'VR', 'Office Pro'], 'RIVAL progressive': ['Normal', 'Grand', 'Pro'], 'RIVAL bifocal': ['S-28', 'Invisible'], 'EMAAR myopia control': ['Myotech 1', 'Myotech 2', 'Contrast', 'PRO', 'ZONES', 'PAL'] };
-const COAT = ['HC — Hard Coating', 'Natural Plus Carboniom', 'NANO — Anti-Reflective', 'LRC — Low Reflection', 'Anti-Glare Purple', 'NATURAL — Super Hydrophobic Plus', 'Night Vision', 'Dark Yellow', 'Gold Mirror', 'Fire Mirror', 'Silver Mirror', 'Blue Mirror'];
 const F = [['sph', 'SPH', .25], ['cyl', 'CYL', .25], ['ax', 'AX', 1], ['add', 'ADD', .25], ['pd', 'PD', .5], ['dia', 'DIA', 1], ['base', 'BASE', .5], ['fit', 'FIT', .5]];
 const root = $('#oForm'), stage = $('#oStage'), img = $('#oImg');
 let O = null, photo = null, view = { z: 1, x: 0, y: 0, rot: 0 }, rec = null, touched = {};
-const blank = () => ({ id: uid(), R: {}, L: {}, frame: {}, lens: { design: 'EMAAR single vision|Version', index: '1.60', coating: COAT[2], photo: 'Clear' }, note: '', ok: false });
+const blank = () => ({ id: uid(), R: {}, L: {}, frame: {}, lens: { design: 'EMAAR single vision|Version', index: '1.60', coating: 'NANO', photo: 'White' }, more: {}, note: '', ok: false });
 
 export function useStock(id) { O ||= blank(); const s = STOCK.find(q => q.id === id); if (s) O.lens.design = `${s.b} stock|${id}`; }
 export function enter() { O ||= blank(); pull(); render(); }
@@ -30,7 +29,9 @@ function pull() { // take what was already measured or typed elsewhere
 function push() { state.rx ||= { R: {}, L: {} }; for (const k of ['R', 'L']) for (const f of ['sph', 'cyl', 'ax', 'add', 'pd']) { if (f === 'pd') state.rx['pd' + k] = O[k].pd ?? null; else state.rx[k][f] = O[k][f] ?? null; } emit('rx'); }
 
 /* ---------- form ---------- */
-function render() {
+function fitLens() { const o = options(O.lens.design), I = Object.keys(o); if (!I.includes(O.lens.index)) O.lens.index = I.includes('1.60') ? '1.60' : I[0]; if (!o[O.lens.index].includes(O.lens.photo)) O.lens.photo = o[O.lens.index][0]; if (!COAT.includes(O.lens.coating)) O.lens.coating = 'NANO'; O.more ||= {}; return o; }
+let moreOpen = false;
+function render() { const opt = fitLens();
   const cell = (k, [f, , st]) => { const v = O[k][f]; return `<td><button type="button" class="rxv ${touched[k + f] || ''}" data-e="${k}" data-f="${f}" aria-label="${k} ${f}">${rxShow(f, v)}</button></td>`; };
   const stk = stockOf(O.lens.design), fr = [['hbox', 'H BOX'], ['vbox', 'V BOX'], ['dbl', 'DBL'], ['ed', 'ED']];
   root.innerHTML = `<div class="otools"><button class="btn" id="oMic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/></svg><span>Say the prescription</span></button><div class="seg" id="oLang"><button data-l="fa-IR" class="${lang === 'fa-IR' ? 'on' : ''}">فارسی</button><button data-l="en-US" class="${lang === 'en-US' ? 'on' : ''}">EN</button></div></div>
@@ -39,17 +40,20 @@ function render() {
   <div id="oWarn"></div>
   <div class="ofr">${fr.map(([f, l]) => `<label class="fld">${l}<input inputmode="decimal" data-fr="${f}" value="${O.frame[f] ?? ''}"></label>`).join('')}<label class="fld">Frame type<select data-fr="type">${['Full rim', 'Half rim', 'Rimless', 'Metal', 'Acetate'].map(t => `<option ${O.frame.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
   <h4>Lens</h4><div class="ole"><label class="fld">Design<select data-le="design">${Object.entries(PROD).map(([g, a]) => `<optgroup label="${g}">${a.map(d => `<option value="${g}|${d}" ${O.lens.design === g + '|' + d ? 'selected' : ''}>${g.split(' ')[0]} ${d}</option>`).join('')}</optgroup>`).join('')}${['EMAAR', 'RIVAL'].map(b => `<optgroup label="${b} stock">${STOCK.filter(q => q.b === b).map(q => `<option value="${b} stock|${q.id}" ${O.lens.design === `${b} stock|${q.id}` ? 'selected' : ''}>${b} stock ${q.i} ${q.n.replace(/ 1\.6\d$/, '')}</option>`).join('')}</optgroup>`).join('')}</select></label>${stk ? `<p class="ostk"><img src="img/stock/${stk.id}.webp" alt=""><span><b>${stk.b} ${esc(stk.n)}</b>Index ${stk.i}, ${stk.col.toLowerCase()}${stk.s && stk.s !== stk.col ? ', ' + esc(stk.s) : ''}. Ready-made stock lens.</span></p>` : `
-    <label class="fld">Index<select data-le="index">${['1.50', '1.56', '1.60', '1.67', '1.74'].map(i => `<option ${O.lens.index === i ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
-    <label class="fld">Colour<select data-le="photo">${['Clear', 'Blue Control', 'Photochromic', 'Polarized', 'Tinted'].map(i => `<option ${O.lens.photo === i ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
-    <label class="fld">Coating<select data-le="coating">${COAT.map(i => `<option ${O.lens.coating === i ? 'selected' : ''}>${i}</option>`).join('')}</select></label>`}</div>
+    <label class="fld">Index<select data-le="index">${Object.keys(opt).map(i => `<option ${O.lens.index === i ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
+    <label class="fld">Material<select data-le="photo">${opt[O.lens.index].map(i => `<option ${O.lens.photo === i ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
+    <label class="fld">Coating<select data-le="coating">${COAT.map(i => `<option ${O.lens.coating === i ? 'selected' : ''}>${i}</option>`).join('')}</select></label>${listed(O.lens.design) ? '' : '<p class="muted small" style="grid-column:1/-1;margin:0">This design has no index list on the website yet. Please check with Nikoptic.</p>'}`}</div>
+  ${stk ? '' : `<details class="omore" ${moreOpen ? 'open' : ''}><summary>More Rx details</summary><div class="omg">${['R', 'L'].map(k => MORE.map(([f, l, a]) => mf(k + '.' + f, k + ' ' + l, Array.isArray(a) ? a : null)).join('')).join('')}${MOREF.map(([f, l, a]) => mf(f, l, a)).join('')}</div></details>`}
   <label class="fld">Notes<input type="text" id="oNote" value="${esc(O.note)}"></label>
   <div class="ophoto">${state.photo ? `<img src="${state.photo.url}" alt="Customer photo"><span><b>Customer photo</b>Used on the order sheet, also in 3D.</span>` : '<span><b>Customer photo</b>Needed for the order sheet: the photo and its 3D view.</span>'}<div class="row"><button class="btn ghost" id="oFace">${state.photo ? 'Retake' : 'Take photo'}</button><label class="btn ghost file">Upload<input type="file" id="oFaceF" accept="image/*"></label></div></div>
   <label class="chk"><input type="checkbox" id="oOk" ${O.ok ? 'checked' : ''}> I compared these numbers with the original prescription.</label>
   <div class="row"><button class="btn" id="oSend">Send order to Nikoptic</button><button class="btn ghost" id="oSave">Save to customer</button><button class="btn ghost" id="oPrint">Order sheet</button><button class="btn ghost" id="oClear">Clear</button></div>`;
   warn();
 }
+const mf = (k, l, a) => a ? `<label class="fld">${l}<select data-mo="${k}">${a.map(v => `<option value="${v}" ${(O.more[k] ?? a[0]) === v ? 'selected' : ''}>${v || '–'}</option>`).join('')}</select></label>` : `<label class="fld">${l}<input inputmode="decimal" data-mo="${k}" value="${esc(String(O.more[k] ?? ''))}"></label>`;
+root.addEventListener('toggle', e => { if (e.target.classList?.contains('omore')) moreOpen = e.target.open; }, true);
 root.addEventListener('input', e => { const i = e.target, d = i.dataset, num = () => { const s = i.value.replace(/[۰-۹]/g, c => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٫,/]/g, '.').replace(/[−–]/g, '-').trim(); const v = parseFloat(s); return isNaN(v) ? null : v; };
-  if (d.fr) O.frame[d.fr] = d.fr === 'type' ? i.value : num(); else if (d.le) { O.lens[d.le] = i.value; if (d.le === 'design') { render(); $('[data-le=design]', root).focus(); } } else if (i.id === 'oNote') O.note = i.value; });
+  if (d.fr) O.frame[d.fr] = d.fr === 'type' ? i.value : num(); else if (d.le) { O.lens[d.le] = i.value; if (d.le === 'design' || d.le === 'index') { render(); $(`[data-le=${d.le}]`, root).focus(); } } else if (d.mo) { O.more[d.mo] = i.tagName === 'SELECT' ? i.value : num();} else if (i.id === 'oNote') O.note = i.value; });
 function setVal(k, f, v) { O[k][f] = v; delete O[k]['_' + f]; delete touched[k + f]; const b = $(`.rxv[data-e=${k}][data-f=${f}]`, root); if (b) { b.textContent = rxShow(f, v); b.classList.remove('new'); } unok(); push(); warn(); }
 const wheel = (b, key) => { const f = b.dataset.f, rx = ['sph', 'cyl', 'ax', 'add']; openWheel({ cols: rx.includes(f) ? rx : [f], eye: b.dataset.e, focus: f, from: b, key, get: (k, q) => O[k][q], set: setVal }); };
 root.addEventListener('keydown', e => { const b = e.target.closest?.('.rxv'); if (b && /^[0-9+\-]$/.test(e.key)) { e.preventDefault(); wheel(b, e.key); } });
@@ -60,7 +64,7 @@ async function faceSnap() { const v = document.createElement('video'); v.muted =
   const close = dialog(`<h3>Customer photo</h3><div id="ofB" style="aspect-ratio:4/3;background:#000;border-radius:12px;overflow:hidden"></div><p class="muted">Customer wears the frame and looks straight at the camera.</p><div class="row"><button class="btn" id="ofG">Capture</button><button class="btn ghost" id="ofN">Cancel</button></div>`, el => { v.style.cssText = 'width:100%;height:100%;object-fit:cover;transform:scaleX(-1)'; el.querySelector('#ofB').append(v); el.querySelector('#ofN').onclick = () => { close(); camera.stop(); }; el.querySelector('#ofG').onclick = () => { const c = videoToCanvas(v, 1600); close(); camera.stop(); facePhoto(c); }; }); }
 root.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f) return wheel(b); if (b.dataset.l) { lang = b.dataset.l; try { localStorage.setItem('nik.vlang', lang); } catch { } stopVoice(); render(); } ({ oMic: voice, oSend: send, oSave: save, oPrint: sheet, oFace: faceSnap, oClear: () => { O = blank(); touched = {}; state.rx = null; setPhoto(null); render(); } })[b.id]?.(); });
 function unok() { O.ok = false; const c = $('#oOk'); if (c) c.checked = false; }
-function problems(hard) { const w = [], soft = t => hard || w.push(t); for (const k of ['R', 'L']) { const e = O[k], n = k === 'R' ? 'Right' : 'Left'; if (e.sph == null) w.push(`${n}: SPH is empty.`); if (e.cyl && !e.ax) w.push(`${n}: CYL needs an axis.`); if (e.ax != null && (e.ax < 1 || e.ax > 180)) w.push(`${n}: axis must be 1–180.`); for (const f of ['sph', 'cyl', 'add']) if (e[f] != null && Math.abs(e[f] * 4 - Math.round(e[f] * 4)) > .001) w.push(`${n}: ${f.toUpperCase()} is not a 0.25 step.`); if (e.sph != null && Math.abs(e.sph) > 20 || e.cyl != null && Math.abs(e.cyl) > 8) soft(`${n}: very high power, please check.`); if (e.pd == null) w.push(`${n}: PD is empty.`); else if (e.pd < 22 || e.pd > 40) w.push(`${n}: mono PD ${e.pd} looks wrong.`); }
+function problems(hard) { const w = [], soft = t => hard || w.push(t); for (const k of ['R', 'L']) { const e = O[k], n = k === 'R' ? 'Right' : 'Left'; if (e.sph == null) w.push(`${n}: SPH is empty.`); if (e.cyl && !e.ax) w.push(`${n}: CYL needs an axis.`); if (e.ax != null && (e.ax < 1 || e.ax > 180)) w.push(`${n}: axis must be 1–180.`); for (const f of ['sph', 'cyl', 'add']) if (e[f] != null && Math.abs(e[f] * 4 - Math.round(e[f] * 4)) > .001) w.push(`${n}: ${f.toUpperCase()} is not a 0.25 step.`); if (e.sph != null && Math.abs(e.sph) > 30 || e.cyl != null && Math.abs(e.cyl) > 8) soft(`${n}: very high power, please check.`); if (e.pd == null) w.push(`${n}: PD is empty.`); else if (e.pd < 22 || e.pd > 40) w.push(`${n}: mono PD ${e.pd} looks wrong.`); }
   if (/progressive|bifocal/.test(O.lens.design)) for (const k of ['R', 'L']) { if (!O[k].add) w.push(`${k}: ADD is needed for this design.`); if (!O[k].fit) w.push(`${k}: fitting height is needed for this design.`); }
   { const s = stockOf(O.lens.design); if (s) for (const k of ['R', 'L']) { const f = fits(s, O[k]), n = k === 'R' ? 'Right' : 'Left'; if (f === 'no') w.push(`${n}: this power is outside the stock range of ${s.b} ${s.n}.`); else if (f === 'ask') soft(`${n}: ask Nikoptic if this cylinder is in stock.`); } }
   if (O.R.sph && O.L.sph && O.R.sph * O.L.sph < 0) soft('One eye is plus and the other minus. Please check the signs.'); return w; }
@@ -125,7 +129,7 @@ function note(c, t) { root.querySelector('.onote')?.remove(); const e = document
 
 /* ---------- save, print, send ---------- */
 const clean = o => Object.fromEntries(Object.entries(o).filter(([k, v]) => k[0] !== '_' && v != null && v !== ''));
-function build() { const s = stockOf(O.lens.design), [g, d] = O.lens.design.split('|'); return { id: O.id, created: O.created ||= new Date().toISOString(), status: O.status || 'draft', customer: { name: state.customer?.name || '', phone: state.customer?.phone || '' }, R: clean(O.R), L: clean(O.L), frame: { type: 'Full rim', ...clean(O.frame) }, lens: s ? { brand: s.b, family: g, design: s.n, index: s.i, colour: s.col + (s.s && s.s !== s.col ? ', ' + s.s : ''), coating: s.coat || 'Factory coating', stock: s.id } : { brand: g.split(' ')[0], family: g, design: d, index: O.lens.index, colour: O.lens.photo, coating: O.lens.coating }, note: O.note }; }
+function build() { const s = stockOf(O.lens.design), [g, d] = O.lens.design.split('|'); return { id: O.id, created: O.created ||= new Date().toISOString(), status: O.status || 'draft', customer: { name: state.customer?.name || '', phone: state.customer?.phone || '' }, R: clean(O.R), L: clean(O.L), frame: { type: 'Full rim', ...clean(O.frame) }, lens: s ? { brand: s.b, family: g, design: s.n, index: s.i, colour: s.col + (s.s && s.s !== s.col ? ', ' + s.s : ''), coating: s.coat || 'Factory coating', stock: s.id } : { brand: g.split(' ')[0], family: g, design: d, index: O.lens.index, colour: O.lens.photo, coating: O.lens.coating }, more: s ? {} : clean(Object.fromEntries(Object.entries(O.more).filter(([k, v]) => v !== 'auto'))), note: O.note }; }
 async function save(quiet) { const o = build(), old = state.customer?.sessions?.flatMap(q => q.orders || []).find(q => q.id === o.id); if (old?.sheet) o.sheet = old.sheet; if (!await saveToCustomer({ rx: { R: o.R, L: o.L }, rxPhoto: photo, order: o })) return false; if (quiet !== true) toast('Saved to ' + state.customer.name); return o; }
 async function send() { const w = problems(true); if (w.length) return toast(w[0]); if (!O.ok) return toast('First confirm that you compared the numbers with the prescription.'); if (!state.customer && !await keep(askCustomer)) return;
   O.status = 'ready'; if (!await save(true)) return; let t = 'Order saved';

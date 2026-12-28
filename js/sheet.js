@@ -1,8 +1,8 @@
 // Order sheet: one A4 page in the brand's own colours, drawn once so that screen, print and PDF are identical.
 import { $, state, esc, toast, loadImage, download } from './core.js';
-import { face3d } from './face3d.js?v=21';
-import { snapshot } from './frame3d.js?v=21';
-import { show } from './wheel.js?v=21';
+import { face3d } from './face3d.js?v=23';
+import { snapshot } from './frame3d.js?v=23';
+import { show } from './wheel.js?v=23';
 
 const BR = { EMAAR: { logo: 'img/emaar-w.png', a: '#b5161d', d: '#4a0509', t: '#ff2a33', g: ['#7d0a10', '#c9161f', '#ff5a4f'] }, RIVAL: { logo: 'img/rival.png', a: '#e4620a', d: '#6e2a02', t: '#ff7a1a', g: ['#c44700', '#ee6b0c', '#ffa53a'] } };
 const W = 210, H = 297, PX = 1860, U = PX / W, INK = '#17161d', MUT = '#74727d', HAIR = '#e2e1e6', FONT = 'Sheet,"Sheet Fa",Manrope,Tahoma,sans-serif';
@@ -49,6 +49,7 @@ export async function drawSheet(o, photo) {
       T(f1(o[k].fit ?? oc[1] - bo), Xo + 1.5, (Z + Y(bo)) / 2 + 2, 3.2, 600); T(k, k === 'R' ? m + l + 7 : m + r - 7, cy + 2, 6, 300, b.a, 'center'); dim(m + l, m + r, Y(s.B / 2) - 3.6, f1(s.A)); dim(Math.min(Xo, m), Math.max(Xo, m), Y(bo) + 4.4, f1(k === 'R' ? s.pdR : s.pdL)); }
     T(f1(s.DBL), m, cy + 1.1, 3.2, 600, INK, 'center'); const vx = m + s.A + s.DBL / 2 + 4.5; line(vx, Y(s.B / 2), vx, Y(-s.B / 2), MUT, .16); line(vx - 1, Y(s.B / 2), vx + 1, Y(s.B / 2), MUT, .16); line(vx - 1, Y(-s.B / 2), vx + 1, Y(-s.B / 2), MUT, .16); T(f1(s.B), vx + 2, cy + 1.1, 3.2, 600);
     T(s.demo ? 'Sample shape, frame not scanned' : s.sized ? 'Actual size at 100% print' : 'Enter the lens width for actual size', L, H - 8, 3, 500, MUT); }
+  { const m = o.more || {}, one = k => ['prism', 'bp', 'dc', 'npd'].map(f => m[k + '.' + f] != null && m[k + '.' + f] !== '' ? `${{ prism: 'prism', bp: 'base', dc: 'DC', npd: 'near PD' }[f]} ${m[k + '.' + f]}` : '').filter(Boolean).join(' '), a = [one('R') && 'R: ' + one('R'), one('L') && 'L: ' + one('L'), m.panto != null && 'panto ' + m.panto + '°', m.ffa != null && 'FFA ' + m.ffa + '°', m.bvd != null && 'BVD ' + m.bvd, m.corridor && 'corridor ' + m.corridor, m.tint && 'colour ' + m.tint, m.prev && 'before: ' + m.prev, m.age != null && 'age ' + m.age, m.height != null && 'height ' + m.height].filter(Boolean).join(', '); if (a) T(a, W / 2, H - 3.6, 2.9, 600, INK, 'center', W - 24); }
   if (o.note) T(o.note, W / 2, H - 8, 3.2, 500, INK, 'center', 78); T('nikoptic.com', R, H - 8, 3, 600, MUT, 'right');
   return { cv, photo: has, shape: s && !s.demo };
 }

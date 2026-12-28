@@ -1,5 +1,5 @@
 // Centration measurement: capture → adjust points → report.
-import { scanFx } from './scanfx.js?v=21';
+import { scanFx } from './scanfx.js?v=23';
 import { $, $$, state, camera, camError, detectFace, detectStill, headPose, irisInfo, videoToCanvas, fileToCanvas, fitRect, sizeCanvas, clamp, fmt, esc, toast, saveToCustomer, emit, on } from './core.js';
 
 const IRIS_MM = 11.7;           // average horizontal visible iris diameter

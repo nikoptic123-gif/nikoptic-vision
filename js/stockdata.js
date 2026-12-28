@@ -8,7 +8,7 @@ export const STOCK = [
   { id: 'e160t', b: 'EMAAR', i: '1.60', c: '#2540a8', n: 'Total Control', s: 'MR-8 AS, UV 406 nm, 3rd generation', col: 'Blue Control', r: [[-4, 0, -2], [.25, 6, -2], [-2, 2, -4]] },
   { id: 'e160', b: 'EMAAR', i: '1.60', c: '#f2b90c', d: 1, n: 'AS Crystal 1.60', s: 'MR-8 AS', col: 'Clear', r: [[-4, 6, -2], [-4, 0, -4]] },
   { id: 'e167', b: 'EMAAR', i: '1.67', c: '#c0181f', n: 'AS Crystal 1.67', s: 'MR-10 AS', col: 'Clear', r: [[-10, -2.25, -2], [-10, -2.25, -4], [2.25, 7, -3]] },
-  { id: 'e167p', b: 'EMAAR', i: '1.67', c: '#6b6b6b', n: 'AS Photochromic', col: 'Photochromic', r: [[-10, -2.25, -4], [-12, -10, -2], [-15, -12, 0]] },
+  { id: 'e167p', b: 'EMAAR', i: '1.67', c: '#6b6b6b', n: 'AS Photochromic', s: 'Spin coated, grey', col: 'Photochromic', r: [[-10, -2.25, -4], [-12, -10, -2], [-15, -12, 0]] },
   { id: 'r156', b: 'RIVAL', i: '1.56', c: '#3f7d14', n: 'SHMC', coat: 'SHMC', col: 'Clear', r: [[-6, 6, -2], [-6, 6, -4], [6.25, 8, -4]] },
   { id: 'r156u', b: 'RIVAL', i: '1.56', c: '#e2590f', n: 'Ultra Tin', col: 'Clear', r: [[2.25, 6, -2, 60], [2.25, 6, -3, 60], [6.25, 10, -3, 55]] },
   { id: 'r156p', b: 'RIVAL', i: '1.56', c: '#77746f', n: 'Photo Grey', col: 'Photochromic', r: [[-6, 6, -2], [-4, 0, -4], [.25, 4, -4]] },
