@@ -6,7 +6,7 @@ import * as fa from './voice.js?v=23';
 import { parseSpeech, parsePrinted } from './rxparse.js?v=23';
 import { drawSheet, openSheet } from './sheet.js?v=23';
 import { usePhoto } from './studio.js?v=23';
-import { STOCK, stockOf, fits } from './stockdata.js?v=23';
+import { STOCK, stockOf, fits } from './stockdata.js?v=25';
 import { PROD, COAT, options, listed, MORE, MOREF } from './rxdata.js?v=23';
 import { ORDER_API } from './config.js?v=23';
 

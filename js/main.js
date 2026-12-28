@@ -3,8 +3,8 @@ import * as measure from './measure.js?v=23';
 import * as studio from './studio.js?v=23';
 import * as records from './records.js?v=23';
 import * as frame from './frame3d.js?v=23';
-import * as order from './rx.js?v=23';
-import * as stock from './stock.js?v=24';
+import * as order from './rx.js?v=25';
+import * as stock from './stock.js?v=25';
 
 const VIEWS = { home: { t: 'Welcome' }, measure: { t: 'Measure', m: measure }, studio: { t: 'Lens Studio', m: studio }, frame: { t: 'Frame 3D', m: frame }, order: { t: 'Order', m: order }, stock: { t: 'Stock', m: stock }, records: { t: 'Customers', m: records } };
 let cur = 'home';
